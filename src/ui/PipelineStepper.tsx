@@ -173,11 +173,6 @@ export default function PipelineStepper() {
                 <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted uppercase">
                   {stage.where}
                 </span>
-                {stage.isCheck && (
-                  <span className="rounded-full border border-line px-2 py-0.5 font-mono text-[10px] tracking-wide text-muted uppercase">
-                    No AI
-                  </span>
-                )}
               </p>
               {/* Live status or result — nothing while queued: the
                   overall "Ready" pill already says so, and the card
@@ -217,7 +212,7 @@ export default function PipelineStepper() {
                 {to && linkLabel ? (
                   <>
                     {' · '}
-                    <Link to={to} className="font-medium text-accent-text underline underline-offset-2">
+                    <Link to={to} className="font-medium whitespace-nowrap text-accent-text underline underline-offset-2">
                       {linkLabel}
                     </Link>
                   </>
