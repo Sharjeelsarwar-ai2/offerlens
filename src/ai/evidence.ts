@@ -99,6 +99,11 @@ export function valueMatchesEvidence(field: FieldName, value: unknown, evidence:
         return null;
       }
       if (value === false) {
+        // Paid leave is not pay (Rules 6/16): "14 days of paid annual
+        // leave" as evidence for is_unpaid=false is an invention.
+        if (/\bleave\b/.test(ev) && !/\b(salary|rs|per month|per week|stipend|wage)\b/.test(ev)) {
+          return 'evidence is about leave, not pay';
+        }
         if (!/\b(salary|paid|pay|rs|per month|per week)\b/.test(ev)) return 'letter does not state pay';
         return null;
       }
@@ -109,6 +114,11 @@ export function valueMatchesEvidence(field: FieldName, value: unknown, evidence:
       const monthHit = tokens.some((t) => MONTH_NAMES.includes(t));
       const numHit = tokens.some((t) => /\d+/.test(t) && ev.includes(t));
       if (!monthHit && !numHit) return 'start date is not in its evidence quote';
+      // Rule 12: the year must not be dropped when the evidence
+      // states it ("5 November" is not "5 November 2026").
+      if (!/\b(19|20)\d{2}\b/.test(str) && /\b(19|20)\d{2}\b/.test(evidence)) {
+        return 'start date is missing the year stated in its evidence';
+      }
       return null;
     }
     case 'duration': {
@@ -123,9 +133,35 @@ export function valueMatchesEvidence(field: FieldName, value: unknown, evidence:
       if (/\bprobation\b/.test(ev) && !/\b(probation|ongoing)\b/.test(normalizeText(str))) {
         return 'duration is the probation length, not the full span';
       }
+      // Rule 13 (mirror of the above): the value must not ADD a
+      // probation or an ongoing role the evidence does not state —
+      // a fixed-duration internship is neither. The "ongoing" check
+      // is skipped when the evidence is a probation sentence, because
+      // the "(ongoing role)" format legitimately follows a probation
+      // period in an ongoing role (Rule 11).
+      const normStr = normalizeText(str);
+      if (/\bprobation\b/.test(normStr) && !/\bprobation\b/.test(ev)) {
+        return 'value adds a probation period the evidence does not state';
+      }
+      if (/\bongoing\b/.test(normStr) && !/\b(probation|ongoing)\b/.test(ev)) {
+        return 'value adds an ongoing role the evidence does not state';
+      }
       return null;
     }
     case 'notice_period': {
+      // Rule 10 (strengthened): "None" / "N/A" is not a notice
+      // period — it is the absence of one, so the value is null.
+      const trimmed = str.trim().toLowerCase();
+      if (
+        trimmed === 'none' ||
+        trimmed === 'n/a' ||
+        trimmed === 'na' ||
+        trimmed === 'not applicable' ||
+        trimmed === 'no notice period' ||
+        trimmed === 'no notice'
+      ) {
+        return '"None" is not a notice period — return null when none is stated';
+      }
       // "May terminate without notice" states NO notice period (gate
       // error 6): a notice period must name a length of time.
       if (!DURATION_WORDS.test(str)) return 'no notice length is stated in the evidence';
@@ -164,6 +200,11 @@ export function valueMatchesEvidence(field: FieldName, value: unknown, evidence:
     case 'ip_ownership_clause': {
       if (!/\b(intellectual property|invention|belong|property)\b/.test(ev)) {
         return 'evidence does not mention IP ownership';
+      }
+      // Rule 16: the IP field must not carry another clause — annual
+      // leave and non-compete text belong in their own fields.
+      if (/\b(leave|competitor|competing)\b/.test(normalizeText(str))) {
+        return 'IP field contains another clause (leave or non-compete)';
       }
       return null;
     }
@@ -218,6 +259,23 @@ export function checkField(fieldName: FieldName, field: EvidenceField, letter: s
     checked.value = null;
     checked.evidence = null;
     return { field: checked, corrected: false, problem: null };
+  }
+
+  // Rule 3 (strengthened, Prompt v3): if the letter says nothing
+  // about pay at all, is_unpaid cannot be true or false — the model
+  // invented it. The evidence check in valueMatchesEvidence is the
+  // backstop; this letter-level check catches the case where any
+  // sentence is cited as if it were pay evidence.
+  if (fieldName === 'is_unpaid') {
+    const letterHasPay =
+      /\b(unpaid|salary|stipend|wage|remuneration|compensation|honorarium|paid|pay)\b/i.test(letter) ||
+      /rs\s*\d/i.test(letter) ||
+      /\bper (month|week|year|annum)\b/i.test(letter);
+    if (!letterHasPay) {
+      checked.value = null;
+      checked.evidence = null;
+      return { field: checked, corrected: false, problem: 'letter does not state anything about pay' };
+    }
   }
 
   // offer_type is an enum (job / internship / other) — never the

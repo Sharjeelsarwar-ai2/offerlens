@@ -323,6 +323,151 @@ test('pay figure with different formatting still matches', () => {
   eq(r.field.value, 120000);
 });
 
+console.log('Prompt v3 — Rules 12–16 (28 Nov 2026, from the 43/52 rerun)');
+const PROGREE_LETTER = `Progree — Your Career Our Mission
+
+INTERNSHIP OFFER LETTER
+
+3 November 2026
+
+Dear Intern, Congratulations!
+We are pleased to offer you the position of Remote Internship in Artificial Intelligence.
+
+This letter confirms your selection for our Remote one Month Internship Program, which will be conducted from 5 November to 5 December 2026.
+
+This internship has been designed to provide you with valuable learning opportunities and practical industry experience. Throughout the program, you will receive guidance, training, and mentorship to help you enhance your technical skills and gain a deeper understanding of development through hands-on projects and assignments.
+
+As an intern, you are expected to:
+- Complete all assigned tasks and projects responsibly.
+- Follow the instructions and guidelines provided by the Progree Team.
+- Maintain professionalism and commitment throughout the internship period.
+- Participate actively in learning activities and training sessions.
+
+We are excited to have you join our team and look forward to supporting your professional growth. We believe this internship will help you build the skills, knowledge, and experience needed for future career opportunities.
+
+We wish you a rewarding, enjoyable, and successful internship experience with Progree.
+
+Sincerely,
+Umar Mushtaq, Founder & CEO
+Islamabad, Pakistan`;
+
+const DEVIXO_LETTER = `DEVIXO — INTERNSHIP OFFER LETTER
+
+Issue Date: November 12, 2026
+Dear Intern,
+
+Congratulations!
+
+We are pleased to offer you an opportunity to join Devixo Solutions as an AI/ML Intern. We are confident that your skills, knowledge and enthusiasm will be a valuable addition to our team.
+
+This internship is designed to provide you with hands-on experience, industry exposure and practical learning in the field of Artificial Intelligence and Machine Learning.
+
+During your internship, you will be working on real-world AI and machine learning projects, collaborating with our experienced team and contributing to solutions that create real impact. You will receive continuous guidance, mentorship and feedback to help you enhance your skills and grow professionally.
+
+Roles and Responsibilities:
+- Design, develop and evaluate machine learning models and AI-driven solutions.
+- Collect, clean and preprocess data to prepare it for model training.
+- Write clean, efficient and well-tested code following best practices.
+- Document work, share insights and maintain confidentiality of proprietary information.
+
+Upon successful completion of the internship, you will receive a formal Certificate of Completion along with a Letter of Recommendation, subject to satisfactory performance and adherence to program guidelines.
+
+We believe this internship will be an excellent opportunity for you to learn, grow and build a strong foundation for your future career.
+
+Welcome aboard! We look forward to an inspiring journey together.
+
+Start Date: November 15, 2026
+End Date: December 15, 2026
+
+Warm regards, Devixo Solutions
+Empowering Innovation. Delivering Solutions.
+Pakistan`;
+
+const NORTHBRIDGE_LETTER = `NorthBridge Systems (Pvt) Ltd — Offer of Employment
+
+25 November 2026
+Dear Hassan Raza,
+
+We are pleased to offer you the position of Associate Software Engineer (full-time) at NorthBridge Systems, located in Islamabad. Your gross salary will be Rs 150,000 per month, reviewed annually each July, plus a yearly performance bonus of up to one month's salary at the company's discretion.
+
+Your employment will begin on 12 January 2027. You will work 45 hours per week, Monday to Friday, with core hours 10:00am to 4:00pm and flexible start and finish times around them. The first three months are a probation period, during which either side may terminate with one week's written notice.
+
+After probation, the notice period is two months on either side. The company may terminate your employment immediately for gross misconduct, as defined in the employee handbook. You will receive 18 days of paid annual leave, 10 days of sick leave, and public holidays as notified each year.
+
+All inventions, code, designs and documentation you create during your employment, using company equipment or relating to company business, are the exclusive property of NorthBridge Systems. You also agree that for twelve months after leaving, you will not join a competing software company operating in Pakistan, nor solicit any NorthBridge client or employee.
+
+If you are required to relocate to another city for a project, the company will cover reasonable relocation costs on production of receipts, up to Rs 100,000. This offer is conditional on satisfactory reference checks and remains open for acceptance until 10 December 2026.
+
+Please sign and return one copy of this letter by the closing date.
+
+Amna Tariq, HR Manager, NorthBridge Systems`;
+
+test('v3 rule 12: start date without the year is dropped when the evidence states it', () => {
+  const r = checkField('start_date', field('5 November', 'This letter confirms your selection for our Remote one Month Internship Program, which will be conducted from 5 November to 5 December 2026.'), PROGREE_LETTER);
+  eq(r.field.value, null, 'year omitted from the date');
+});
+test('v3 rule 12b: start date WITH the year passes', () => {
+  const r = checkField('start_date', field('5 November 2026', 'This letter confirms your selection for our Remote one Month Internship Program, which will be conducted from 5 November to 5 December 2026.'), PROGREE_LETTER);
+  eq(r.field.value, '5 November 2026');
+});
+test('v3 rule 12c: "5 January" dropped, "5 January 2027" passes', () => {
+  const ev = 'Your start date is 5 January 2027.';
+  eq(checkField('start_date', field('5 January', ev), CLEAN_LETTER).field.value, null);
+  eq(checkField('start_date', field('5 January 2027', ev), CLEAN_LETTER).field.value, '5 January 2027');
+});
+test('v3 rule 13a: "probation 1 month (ongoing role)" on a fixed internship is dropped', () => {
+  const r = checkField('duration', field('probation 1 month (ongoing role)', 'This letter confirms your selection for our Remote one Month Internship Program, which will be conducted from 5 November to 5 December 2026.'), PROGREE_LETTER);
+  eq(r.field.value, null, 'fixed internship is not a probation');
+});
+test('v3 rule 13b: "3 months (ongoing role)" on a fixed internship is dropped', () => {
+  const r = checkField('duration', field('3 months (ongoing role)', 'for a period of three months, starting 1 December 2026.'), RISKY_LETTER);
+  eq(r.field.value, null, 'fixed internship is not an ongoing role');
+});
+test('v3 rule 15a: explicit "no certificate" passes', () => {
+  const r = checkField('certificate_promised', field('no — no certificate will be issued', 'No certificate will be issued on completion.'), RISKY_LETTER);
+  eq(r.field.value, 'no — no certificate will be issued');
+});
+test('v3 rule 15b: "no" invented where the letter says nothing about certificates is dropped', () => {
+  const r = checkField('certificate_promised', field('no', 'We are excited to have you join our team and look forward to supporting your professional growth.'), PROGREE_LETTER);
+  eq(r.field.value, null, 'silence is not "no"');
+});
+test('v3 rule 3 strengthened: is_unpaid=false with no pay word anywhere in the letter is dropped', () => {
+  const r = checkField('is_unpaid', field(false, 'This internship has been designed to provide you with valuable learning opportunities and practical industry experience.'), PROGREE_LETTER);
+  eq(r.field.value, null, 'letter silent about pay');
+});
+test('v3 rule 3b: is_unpaid=false on the Devixo letter is dropped', () => {
+  const r = checkField('is_unpaid', field(false, 'This internship is designed to provide you with hands-on experience, industry exposure and practical learning in the field of Artificial Intelligence and Machine Learning.'), DEVIXO_LETTER);
+  eq(r.field.value, null, 'letter silent about pay');
+});
+test('v3 rule 3c: is_unpaid=true still passes when the letter says unpaid', () => {
+  const r = checkField('is_unpaid', field(true, 'This is an unpaid internship.'), RISKY_LETTER);
+  eq(r.field.value, true);
+});
+test('v3 rule 3d: paid leave as evidence for is_unpaid=false is dropped', () => {
+  const r = checkField('is_unpaid', field(false, 'You will be entitled to 14 days of paid annual leave per year.'), CLEAN_LETTER);
+  eq(r.field.value, null, 'leave is not pay');
+});
+test('v3 rule 10 strengthened: notice_period "None" is dropped', () => {
+  const r = checkField('notice_period', field('None', 'The company may terminate this internship at any time, without notice and without giving a reason.'), RISKY_LETTER);
+  eq(r.field.value, null, '"None" is not a notice period');
+});
+test('v3 rule 10b: notice_period "N/A" is dropped', () => {
+  const r = checkField('notice_period', field('N/A', 'The company may terminate this internship at any time, without notice and without giving a reason.'), RISKY_LETTER);
+  eq(r.field.value, null, '"N/A" is not a notice period');
+});
+test('v3 rule 16: annual leave inside the IP field is dropped', () => {
+  const r = checkField('ip_ownership_clause', field('Employer owns work-related intellectual property. 14 days of paid annual leave per year.', 'Any intellectual property you create in the course of your employment will belong to BrightPath Technologies.'), CLEAN_LETTER);
+  eq(r.field.value, null, 'leave is not IP');
+});
+test('v3 rule 16b: non-compete inside the IP field is dropped', () => {
+  const r = checkField('ip_ownership_clause', field('Company owns inventions, code, designs and documentation. For twelve months after leaving, you will not join a competing software company.', 'All inventions, code, designs and documentation you create during your employment, using company equipment or relating to company business, are the exclusive property of NorthBridge Systems.'), NORTHBRIDGE_LETTER);
+  eq(r.field.value, null, 'non-compete is not IP');
+});
+test('v3 rule 16c: a clean IP value still passes', () => {
+  const r = checkField('ip_ownership_clause', field('Company owns inventions, code, designs and documentation', 'All inventions, code, designs and documentation you create during your employment, using company equipment or relating to company business, are the exclusive property of NorthBridge Systems.'), NORTHBRIDGE_LETTER);
+  eq(r.field.value, 'Company owns inventions, code, designs and documentation');
+});
+
 console.log('Chunk merge — no first-wins (guide Step 3)');
 function chunkFactsFor(payValue: unknown, payEvidence: string | null, chunk: number): ExtractedFacts {
   const facts = emptyFacts();
