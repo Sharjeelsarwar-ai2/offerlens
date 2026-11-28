@@ -23,7 +23,7 @@ export type AgentStatus = 'queued' | 'working' | 'done' | 'failed';
 export interface AgentStep {
   /** Stable id, unique inside one trail. */
   id: string;
-  /** Display name, e.g. "Extractor — On device", "Risk check — rules, no AI". */
+  /** Display name, e.g. "Extractor · Cloud", "Risk check" (the badge carries "Rules · no AI"). */
   name: string;
   kind: AgentKind;
   /** One line on what this step does. */
@@ -63,7 +63,7 @@ export function pipelineStepPlan(
     },
     {
       id: `risk${key}`,
-      name: `Risk check${tag} — rules, no AI`,
+      name: `Risk check${tag}`,
       kind: 'check',
       detail: 'Scores the verified facts against the rubric, in code.',
     },
@@ -94,7 +94,7 @@ export function qaAgentStep(): AgentStep {
 export function qaLookupStep(): AgentStep {
   return {
     id: 'qa-lookup',
-    name: 'Fact lookup — on this device, no AI',
+    name: 'Fact lookup',
     kind: 'check',
     detail: 'Matches your question against the verified facts, in code.',
   };
@@ -133,7 +133,7 @@ export function idlePlanEvents(): AgentEvent[] {
     },
     {
       id: 'risk',
-      name: 'Risk check — rules, no AI',
+      name: 'Risk check',
       kind: 'check',
       detail: 'Flags risky clauses by fixed rules — deposit, bond, notice, non-compete.',
     },

@@ -87,7 +87,7 @@ export default function HistoryDetail() {
           </p>
           <Link
             to="/history"
-            className="mt-3 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
+            className="mt-3 inline-block rounded-lg bg-action px-4 py-2.5 font-medium text-ink-deep hover:bg-action-hover"
           >
             Back to history
           </Link>

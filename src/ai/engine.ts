@@ -1,5 +1,10 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  getToken,
+  type AppCheck,
+} from 'firebase/app-check';
 import { getAI, getGenerativeModel, GoogleAIBackend, type GenerativeModel } from 'firebase/ai';
 
 /**
@@ -45,6 +50,10 @@ function getFirebaseApp(): FirebaseApp | null {
 }
 
 let appCheckReady = false;
+// initializeAppCheck returns the AppCheck instance — this SDK
+// version has no getAppCheck() getter, so the instance is kept
+// here for the force-refresh in refreshAppCheckToken().
+let appCheckInstance: AppCheck | null = null;
 
 /**
  * App Check (Step 0, enforced from 2 Nov 2026). Fraud Defense —
@@ -54,17 +63,26 @@ let appCheckReady = false;
  * every Firebase AI Logic request. If the site key is missing, App
  * Check is skipped (calls may still work while enforcement is off)
  * and the app reports it honestly instead of failing silently.
+ *
+ * 28 Nov 2026 — first-call 401s ("Firebase App Check token is
+ * invalid") hit the live site intermittently: the token minted at
+ * first use can be stale by the time the model call reaches Vertex
+ * AI. Two defences: (a) the app now initialises App Check at
+ * startup (see initAppCheckEarly, called from main.tsx) so the
+ * reCAPTCHA widget is ready before any run; (b) generateModelText
+ * retries a 401 once with a force-refreshed token (see below).
+ * Neither changes the site key, the project, or any model ID.
  */
 export function isAppCheckConfigured(): boolean {
   return Boolean(import.meta.env.VITE_RECAPTCHA_ENTERPRISE_KEY);
 }
 
-function ensureAppCheck(app: FirebaseApp): void {
+export function ensureAppCheck(app: FirebaseApp): void {
   if (appCheckReady) return;
   const siteKey = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_KEY as string | undefined;
   if (!siteKey) return;
   try {
-    initializeAppCheck(app, {
+    appCheckInstance = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(siteKey),
       isTokenAutoRefreshEnabled: true,
     });
@@ -75,6 +93,43 @@ function ensureAppCheck(app: FirebaseApp): void {
     // surface from the call itself if enforcement is on.
     appCheckReady = true;
   }
+}
+
+/**
+ * Initialise App Check at app startup (called once from main.tsx),
+ * and warm one token in the background so the first AI call does
+ * not have to wait on the reCAPTCHA widget. Fire-and-forget: a
+ * warm-up failure is ignored — the call itself mints on demand.
+ */
+export function initAppCheckEarly(): void {
+  try {
+    const app = getFirebaseApp();
+    if (!app || !isAppCheckConfigured()) return;
+    ensureAppCheck(app);
+    if (appCheckInstance) void getToken(appCheckInstance).catch(() => undefined);
+  } catch {
+    // Never block startup on App Check.
+  }
+}
+
+/** Force a fresh App Check token (new reCAPTCHA token + exchange). */
+export async function refreshAppCheckToken(): Promise<boolean> {
+  try {
+    const app = getFirebaseApp();
+    if (!app || !isAppCheckConfigured()) return false;
+    ensureAppCheck(app);
+    if (!appCheckInstance) return false;
+    await getToken(appCheckInstance, true);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True when an error is a 401 from an invalid App Check token. */
+export function isAppCheckTokenError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /401/.test(message) && /app check/i.test(message);
 }
 
 function requireAI() {
@@ -124,8 +179,26 @@ export function getCloudExtractionFallbackModel(): GenerativeModel {
   return getDeepDiveModel();
 }
 
-/** One single-turn text call. Returns the model's raw text. */
+/**
+ * One single-turn text call. Returns the model's raw text.
+ *
+ * 401 retry: if the call fails with an invalid App Check token,
+ * force a fresh token and try the exact same call once more. A
+ * stale first token is the known intermittent failure (28 Nov
+ * 2026); a second 401 means the fresh token was rejected too, and
+ * the error is thrown as-is — retrying further would only repeat
+ * the same rejection. On-device (Nano) calls never carry an App
+ * Check token, so this path cannot trigger for them.
+ */
 export async function generateModelText(model: GenerativeModel, prompt: string): Promise<string> {
-  const result = await model.generateContent(prompt);
-  return result.response.text();
+  try {
+    const result = await model.generateContent(prompt);
+    return result.response.text();
+  } catch (error) {
+    if (!isAppCheckTokenError(error)) throw error;
+    const refreshed = await refreshAppCheckToken();
+    if (!refreshed) throw error;
+    const result = await model.generateContent(prompt);
+    return result.response.text();
+  }
 }

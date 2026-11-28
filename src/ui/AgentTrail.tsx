@@ -161,7 +161,7 @@ export default function AgentTrail({ events, compact = false }: AgentTrailProps)
                 {!compact && (
                   <p className="mt-0.5 text-xs text-fog">{event.detail}</p>
                 )}
-                <p className="mt-1 font-mono text-xs leading-relaxed text-on-dark/85">
+                <p className="mt-1 font-mono text-xs leading-relaxed break-words text-on-dark/85 [overflow-wrap:anywhere]">
                   {working ? event.activity : (event.result ?? event.activity)}
                 </p>
               </div>

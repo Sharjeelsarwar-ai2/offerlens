@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { GitCompareArrows, Loader2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { GitCompareArrows, Loader2, Upload } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, type NanoAvailability } from '../ai/router';
+import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
 import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
 import { AgentTrail, comparisonStep, type AgentEvent } from '../ai/activity';
 import AgentTrailPanel from '../ui/AgentTrail';
@@ -28,8 +29,44 @@ export default function Compare() {
   const [explaining, setExplaining] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
   const [explainEvents, setExplainEvents] = useState<AgentEvent[]>([]);
+  const [uploadInfo, setUploadInfo] = useState<{ a?: string; b?: string }>({});
+  const [uploadError, setUploadError] = useState<{ a?: string; b?: string }>({});
+  const [uploadBusy, setUploadBusy] = useState<{ a?: boolean; b?: boolean }>({});
+  const fileInputRefA = useRef<HTMLInputElement>(null);
+  const fileInputRefB = useRef<HTMLInputElement>(null);
 
   const empty = offerA.trim().length === 0 || offerB.trim().length === 0;
+
+  /**
+   * Upload for one side: the text is pulled out of the file on this
+   * device and placed in that side's box for checking and editing —
+   * the same on-device extraction as Analyse. The raw file is never
+   * sent anywhere and never saved.
+   */
+  async function handleFile(side: 'a' | 'b', file: File | undefined) {
+    if (!file) return;
+    setUploadBusy((prev) => ({ ...prev, [side]: true }));
+    setUploadError((prev) => ({ ...prev, [side]: undefined }));
+    try {
+      const extracted = await extractTextFromFile(file);
+      if (side === 'a') setOfferA(extracted.text);
+      else setOfferB(extracted.text);
+      setUploadInfo((prev) => ({
+        ...prev,
+        [side]: `${extracted.fileName} — ${extracted.text.length.toLocaleString()} characters placed in the box above; edit it before comparing.`,
+      }));
+      setStage('input');
+      setError(null);
+      setResult(null);
+    } catch (e) {
+      setUploadInfo((prev) => ({ ...prev, [side]: undefined }));
+      setUploadError((prev) => ({ ...prev, [side]: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setUploadBusy((prev) => ({ ...prev, [side]: false }));
+      const ref = side === 'a' ? fileInputRefA : fileInputRefB;
+      if (ref.current) ref.current.value = '';
+    }
+  }
 
   async function runBoth(mode: 'only_on_device' | 'only_in_cloud') {
     setStage('running');
@@ -153,6 +190,38 @@ export default function Compare() {
             placeholder="Paste the first offer letter…"
             className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
           />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <input
+              ref={fileInputRefA}
+              type="file"
+              accept={ACCEPT}
+              className="hidden"
+              aria-label="Upload the first offer letter file"
+              onChange={(e) => void handleFile('a', e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={uploadBusy.a}
+              onClick={() => fileInputRefA.current?.click()}
+              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+            >
+              {uploadBusy.a ? (
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload size={16} aria-hidden="true" />
+              )}
+              {uploadBusy.a ? 'Reading file…' : 'Upload a file'}
+            </button>
+            <p className="text-sm text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
+          </div>
+          {uploadInfo.a && (
+            <p className="mt-2 rounded-md border border-line bg-surface px-3 py-2 text-sm">{uploadInfo.a}</p>
+          )}
+          {uploadError.a && (
+            <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
+              {uploadError.a}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="offer-b" className="mb-2 block text-sm font-medium">
@@ -166,6 +235,38 @@ export default function Compare() {
             placeholder="Paste the second offer letter…"
             className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
           />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <input
+              ref={fileInputRefB}
+              type="file"
+              accept={ACCEPT}
+              className="hidden"
+              aria-label="Upload the second offer letter file"
+              onChange={(e) => void handleFile('b', e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={uploadBusy.b}
+              onClick={() => fileInputRefB.current?.click()}
+              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+            >
+              {uploadBusy.b ? (
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload size={16} aria-hidden="true" />
+              )}
+              {uploadBusy.b ? 'Reading file…' : 'Upload a file'}
+            </button>
+            <p className="text-sm text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
+          </div>
+          {uploadInfo.b && (
+            <p className="mt-2 rounded-md border border-line bg-surface px-3 py-2 text-sm">{uploadInfo.b}</p>
+          )}
+          {uploadError.b && (
+            <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
+              {uploadError.b}
+            </p>
+          )}
         </div>
       </div>
 
@@ -174,7 +275,7 @@ export default function Compare() {
           type="button"
           onClick={() => void handleCompare()}
           disabled={empty || stage === 'running'}
-          className="flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-action px-5 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
         >
           {stage === 'running' ? (
             <>
@@ -220,7 +321,7 @@ export default function Compare() {
             <button
               type="button"
               onClick={() => void runBoth('only_in_cloud')}
-              className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-ink"
+              className="rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover"
             >
               Yes, use the cloud
             </button>

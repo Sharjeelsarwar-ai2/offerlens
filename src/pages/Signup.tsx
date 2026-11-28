@@ -36,7 +36,7 @@ export default function Signup() {
         </p>
         <Link
           to="/login"
-          className="mt-5 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
+          className="mt-5 inline-block rounded-lg bg-action px-4 py-2.5 font-medium text-ink-deep hover:bg-action-hover"
         >
           Go to log in
         </Link>
@@ -65,7 +65,7 @@ export default function Signup() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-accent px-4 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
+          className="w-full rounded-lg bg-action px-4 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
         >
           {busy ? 'Creating your account…' : 'Create account'}
         </button>

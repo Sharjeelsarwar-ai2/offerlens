@@ -5,6 +5,12 @@ import './index.css';
 import App from './App.tsx';
 import { ErrorBoundary } from './ErrorBoundary';
 import { AuthProvider } from './auth/AuthProvider';
+import { initAppCheckEarly } from './ai/engine';
+
+// Warm App Check at startup (28 Nov 2026): the reCAPTCHA widget
+// is ready before the first AI call, so the first run does not hit
+// a stale-token 401. Non-blocking; a warm-up failure is ignored.
+initAppCheckEarly();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

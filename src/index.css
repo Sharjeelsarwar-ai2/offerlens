@@ -17,6 +17,12 @@
   --color-accent: #00695c;
   --color-accent-ink: #004d40;
   --color-accent-bright: #00b8a9;
+  /* Amber — the PRIMARY action colour (28 Nov 2026, own-structure
+     pass): solid buttons, the active nav pill and the brand mark.
+     Ink text on amber is ~8:1, so buttons use text-ink-deep, never
+     white. Never flipped — amber reads the same in both modes. */
+  --color-action: #e8a317;
+  --color-action-hover: #cf920e;
   /* Accent as TEXT (links, stamps, focus rings). Flips light in dark
      mode, where the deep teal would be unreadable on a dark surface. */
   --color-accent-text: #00695c;
@@ -87,8 +93,8 @@ body {
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-action);
+  color: var(--color-ink-deep);
 }
 
 /* ui-styling + ui-ux-pro-max: every interactive element gets a visible

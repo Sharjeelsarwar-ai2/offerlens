@@ -8,7 +8,7 @@ your device by default.
 
 ## Status — app shell + dark mode, Phase 2 verified (28 Nov 2026)
 
-OfferLens is **live at https://offerlensai.vercel.app** in a Nexus-inspired app shell — sidebar with recent analyses, an always-visible "Agents at work" rail, the letter input first above the fold — with its own structure and identity, plus a dark/light mode toggle (choice remembered). Phase 2 is **verified end to end against the real Firebase + Supabase projects**: build clean, **69/69 pure tests pass** (`./node_modules/.bin/jiti test/phase2.test.ts`), cloud extraction + verification + save + history + dashboard all pass live, the two-account RLS test passes 5/5, and the App Check fix is confirmed (token exchange 200, cloud calls 200). The Day-1 gate passed 46/52 on the teammate's machine; the demo video and the final Devpost submission (due 1 Dec 2026, 03:00 PKT) are still to do.
+OfferLens is **live at https://offerlensai.vercel.app** in its own app shell — a foldable sidebar (collapses to a compact rounded dark strip), an always-visible "Agents at work" rail, the letter input first above the fold — with its own amber-forward identity (amber #E8A317 on petrol ink, teal secondary), plus a dark/light mode toggle (choice remembered). Phase 2 is **verified end to end against the real Firebase + Supabase projects**: build clean, **71/71 pure tests pass** (`./node_modules/.bin/jiti test/phase2.test.ts`), cloud extraction + verification + save + history + dashboard all pass live, the two-account RLS test passes 5/5, and the App Check first-call race is fixed in code (early init at startup + one retry with a force-refreshed token on 401 — verified on the preview build, live proof runs after this deploy). The Day-1 gate passed 46/52 on the teammate's machine; the demo video and the final Devpost submission (due 1 Dec 2026, 03:00 PKT) are still to do.
 
 ## The Day-1 gate — PASSED 28 Nov 2026 (46/52 = 88.46%)
 
@@ -36,9 +36,11 @@ termination rights ≠ notice_period. Full report + rerun pack: `gate-result.md`
 - All values live in `.env` (gitignored). Never commit or log them.
 - Firebase console layout changed since the guide: no "Build" section — Firebase AI
   Logic is under **AI services**, App Check under **Security**.
-- Model IDs `gemini-3.5-flash` / `gemini-3.5-flash-lite` are from Firebase's own docs
-  and were NOT yet confirmed in the console — the first successful cloud call is the
-  proof (blocked on App Check above, not on the model IDs).
+- Model IDs `gemini-3.5-flash` / `gemini-3.5-flash-lite` are confirmed by repeated
+  successful cloud calls since 28 Nov 15:37 PKT (extraction + verification live).
+  App Check tokens are minted at startup (`initAppCheckEarly()` in `src/main.tsx`)
+  and a model call that fails with a 401 App Check error is retried once with a
+  force-refreshed token (`src/ai/engine.ts`).
 
 ## Team split (27 Nov 2026)
 
@@ -76,11 +78,22 @@ saved — facts + flags only. App Check is required.
 ```
 src/
   ai/engine.ts      - the ONLY file that imports Firebase AI Logic; App Check init
-                      (ReCaptchaEnterpriseProvider), generateModelText, model getters
+                      (ReCaptchaEnterpriseProvider), early token warm-up, 401 retry
+                      with force-refreshed token, generateModelText, model getters
   ai/router.ts      - Step 2 decision function (pure, tested)
-  ai/extract.ts     - prompts (Rules 0-6), schema, chunking, retry, merge
-  ai/evidence.ts    - shared code quote-check (all 6 gate fixes)
-  ai/pipeline.ts    - runAnalysis(): extract -> verify -> rubric -> questions
+  ai/extract.ts     - prompts (Rules 0-11), schema, chunking, retry, merge
+  ai/evidence.ts    - shared code quote-check (all gate fixes + Rules 8-11 guards)
+  ai/activity.ts    - AgentTrail: per-step queued/working/done with timestamps
+  ai/upload.ts      - on-device PDF/DOCX/TXT text extraction (pdf.js, mammoth)
+  ai/pipeline.ts    - runAnalysis(): extract -> verify -> rubric -> questions,
+                      emitting structured agent events to the rail
+  ui/AppShell.tsx   - foldable sidebar, top bar (auth + theme toggle), agent rail,
+                      bottom status line
+  ui/AgentRail.tsx  - always-visible "Agents at work" rail (idle plan included)
+  ui/AgentTrail.tsx - inline trail for a run (kept after the run)
+  ui/theme.ts + ThemeToggle.tsx - dark/light mode, persisted, OS default
+  ui/ + pages/      - ResultView, QaPanel, Analyse, Compare, Dashboard,
+                      History, HistoryDetail, Login
   core/rubric.ts    - Step 4 rules (pure, one test per rule)
   core/questions.ts - flags -> questions for HR
   agents/           - verify.ts (Step 14), compare.ts (Step 15), qa.ts (Step 16),
@@ -91,10 +104,8 @@ src/
   db/analyses.ts    - save / list / get / delete + analytics counts
   db/qa.ts          - save / load / delete Q&A messages per analysis
 test/
-  phase2.test.ts        - 45 pure tests (run: ./node_modules/.bin/jiti test/phase2.test.ts)
-  live-stage1.mjs       - app load + sign-up probe (done 28 Nov)
-  live-stage2.mjs       - login + cloud pipeline + save/history/dashboard (BLOCKED on
-                          App Check + email confirmation; re-run after the fix)
+  phase2.test.ts        - 71 pure tests (run: ./node_modules/.bin/jiti test/phase2.test.ts)
+  live-stage2.mjs       - login + cloud pipeline + save/history/dashboard (done 28 Nov)
   live-stage3.mjs       - login retry (60s) + full cloud error capture (done 28 Nov)
   live-stage4.mjs       - App Check diagnostic: script load, token minting (done 28 Nov)
   live-stage5.mjs       - decline path: nothing sent anywhere (done 28 Nov)
@@ -114,11 +125,9 @@ npm run build    # production build (tsc + vite)
 The full 27-page v5 FINAL guide lives in the goal workspace:
 `~/workspace/goals/ai-web-applications-and-hackathon-projects/files/offerlens-build-guide/`
 
-## Still to do (after the App Check fix)
+## Still to do
 
-1. Re-run `live-stage2.mjs` — first real cloud extraction + verification + save
-   round-trip + dashboard counts.
-2. Two-account RLS test (guide final page).
-3. Deploy to Vercel + public repo; demo video <3 min.
-4. Teammate's gate rerun (target 52/52, capture Letter 2's certificate value).
-5. Stretch agents S1–S3 only if P0 is done.
+1. Deploy to Vercel (push auto-deploys) + live App Check proof (3 successful sample
+   analyses in a row from a fresh load) + demo video <3 min.
+2. Teammate's gate rerun with Prompt v2 (target 52/52, capture Letter 2's certificate value).
+3. Stretch agents S1–S3 only if P0 is done.

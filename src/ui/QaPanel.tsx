@@ -194,7 +194,7 @@ export default function QaPanel({ facts, flags, savedAnalysisId, initialMessages
         <button
           type="submit"
           disabled={busy || input.trim().length === 0}
-          className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-ink disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
         >
           <Send size={15} aria-hidden="true" />
           Ask

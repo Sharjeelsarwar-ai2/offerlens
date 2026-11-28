@@ -48,7 +48,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-accent px-4 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
+          className="w-full rounded-lg bg-action px-4 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
         >
           {busy ? 'Logging in…' : 'Log in'}
         </button>

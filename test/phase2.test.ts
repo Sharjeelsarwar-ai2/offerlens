@@ -15,6 +15,7 @@ import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
 import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep, idlePlanEvents } from '../src/ai/activity';
 import { extractTextFromFile, getFileKind, MAX_FILE_BYTES } from '../src/ai/upload';
+import { isAppCheckTokenError } from '../src/ai/engine';
 import type { RiskFlag } from '../src/core/rubric';
 
 let passed = 0;
@@ -490,7 +491,7 @@ test('pipeline plan: the risk check is never labelled as an agent', () => {
   const plan = pipelineStepPlan('only_on_device');
   const risk = plan[2];
   eq(risk.kind, 'check');
-  ok(risk.name.includes('no AI'), 'risk step name says no AI');
+  eq(risk.name, 'Risk check');
   ok(plan.filter((s) => s.kind === 'agent').length === 2, 'only extractor + verifier are agents');
 });
 test('pipeline plan: extractor name follows where it runs', () => {
@@ -508,7 +509,7 @@ test('agent steps are agents; lookup and risk are checks', () => {
   eq(qaAgentStep().kind, 'agent');
   eq(deepDiveStep().kind, 'agent');
   eq(qaLookupStep().kind, 'check');
-  ok(qaLookupStep().name.includes('no AI'), 'lookup name says no AI');
+  eq(qaLookupStep().name, 'Fact lookup');
 });
 test('trail: a step reports working then done, in order', () => {
   let clock = 1000;
@@ -580,7 +581,7 @@ test('idle plan: only the risk check is a check — the rest are agents', () => 
   const idle = idlePlanEvents();
   const risk = idle.find((e) => e.id === 'risk');
   eq(risk?.kind, 'check');
-  ok(risk?.name.includes('no AI') ?? false, 'risk row says no AI');
+  eq(risk?.name, 'Risk check');
   eq(idle.filter((e) => e.kind === 'agent').length, 5);
 });
 test('idle plan: no routing claim before a run — no on-device/cloud label', () => {
@@ -642,6 +643,25 @@ test('oversize file throws before anything is read', async () => {
   } catch (e) {
     ok((e as Error).message.includes('10 MB'), 'oversize error names the limit');
   }
+});
+
+console.log('App Check 401 — only a 401 invalid-token error triggers the fresh-token retry (28 Nov 2026)');
+test('isAppCheckTokenError matches the live 401 message', () => {
+  ok(
+    isAppCheckTokenError(
+      new Error(
+        'AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/offerlens-c87f6/models/gemini-3.5-flash-lite:generateContent: [401] Firebase App Check token is invalid. (AI/fetch-error)',
+      ),
+    ),
+    'live 401 message matches',
+  );
+  ok(isAppCheckTokenError('[401] Firebase App Check token is invalid'), 'string form matches');
+});
+test('isAppCheckTokenError rejects non-401 and non-App-Check errors', () => {
+  ok(!isAppCheckTokenError(new Error('Model response contained no JSON object.')), 'parse error rejected');
+  ok(!isAppCheckTokenError(new Error('[403] Permission denied.')), '403 rejected');
+  ok(!isAppCheckTokenError(new Error('[401] Unauthorized')), '401 without App Check rejected');
+  ok(!isAppCheckTokenError(new Error('Firebase App Check token is invalid')), 'no 401, no match');
 });
 
 await Promise.all(pending);

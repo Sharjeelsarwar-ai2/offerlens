@@ -235,6 +235,26 @@ export default function Analyse() {
         the letter&rsquo;s exact words, and flags the clauses worth asking HR about — before you sign.
       </p>
 
+      {/* How it works — one box, everything in it. No instructions
+          scattered at the bottom of the page. */}
+      <div className="mt-6 rounded-lg border border-line bg-surface p-5">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+          How it works
+        </p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
+          <li>Paste the letter below, upload it as a PDF, DOCX or TXT file — or load a sample.</li>
+          <li>
+            Press <span className="font-medium text-ink">Analyse</span> — the agents pull the
+            facts, check each one against the letter&rsquo;s exact words, and flag the risky clauses.
+          </li>
+          <li>Read the verified fact sheet, then ask HR the questions it lists.</li>
+        </ol>
+        <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">
+          OfferLens explains letters; it is not legal advice. It never invents a clause — if a
+          field is not in the letter, it says Not stated.
+        </p>
+      </div>
+
       {/* Try one — the samples, as cards. */}
       <div className="mt-6">
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -288,7 +308,7 @@ export default function Analyse() {
             ref={fileInputRef}
             type="file"
             accept={ACCEPT}
-            className="sr-only"
+            className="hidden"
             aria-label="Upload an offer letter file"
             onChange={(e) => void handleFile(e.target.files?.[0])}
           />
@@ -329,7 +349,7 @@ export default function Analyse() {
           type="button"
           onClick={() => void handleAnalyse()}
           disabled={empty || stage === 'routing' || stage === 'running'}
-          className="rounded-lg bg-accent px-5 py-3 font-medium text-white hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-action px-5 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {stage === 'routing' || stage === 'running' ? (
             <span className="flex items-center gap-2">
@@ -403,7 +423,7 @@ export default function Analyse() {
               <button
                 type="button"
                 onClick={() => void runPipeline('only_in_cloud')}
-                className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-ink"
+                className="rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover"
               >
                 Yes, use the cloud
               </button>
@@ -476,7 +496,7 @@ export default function Analyse() {
                         type="button"
                         disabled={saveState === 'saving'}
                         onClick={() => void handleSave()}
-                        className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg bg-action px-4 py-2.5 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
                       >
                         <Save size={16} aria-hidden="true" />
                         {saveState === 'saving' ? 'Saving…' : 'Save to my history'}
@@ -512,11 +532,6 @@ export default function Analyse() {
           />
         </motion.div>
       )}
-
-      <p className="mt-8 text-sm text-muted">
-        OfferLens explains letters; it is not legal advice. It never invents a clause — if a field
-        is not in the letter, it says Not stated.
-      </p>
     </div>
   );
 }
