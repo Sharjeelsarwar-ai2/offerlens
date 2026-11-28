@@ -8,10 +8,13 @@ import { Kicker } from '../ui/Report';
 
 /**
  * Step 13 — Personal Dashboard, redesigned as a report (28 Nov
- * 2026). No stat-card grid: one elegant summary strip carries the
- * real numbers across the user's own saved rows, and the recent
- * analyses read as report rows. A user with nothing saved sees a
- * designed, honest empty state — never a wall of zeros.
+ * 2026). The summary is one "Analysis overview" bar chart (29 Nov
+ * 2026, from the Figma redesign frame 05): six vertical bars, one
+ * per metric, heights proportional to the count, the serif numeral
+ * above each bar and the small uppercase label below it. Still one
+ * honest chart computed from the real rows — never the old six
+ * empty boxes. A user with nothing saved sees a designed, honest
+ * empty state — never a wall of zeros.
  *
  * `initialRows` is a seam for screenshots and tests: when given,
  * the page renders those rows instead of fetching. Production use
@@ -38,13 +41,22 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
 
   const analytics: RiskAnalytics = rows ? computeAnalytics(rows) : EMPTY_ANALYTICS;
   const recent = rows ? rows.slice(0, 5) : [];
-  const summaryStats = [
-    { singular: 'high-risk flag', plural: 'high-risk flags', value: analytics.highRiskFlags, tone: 'text-danger' },
-    { singular: 'medium-risk flag', plural: 'medium-risk flags', value: analytics.mediumRiskFlags, tone: 'text-amber-ink' },
-    { singular: 'salary missing', plural: 'salary missing', value: analytics.salaryMissing, tone: '' },
-    { singular: 'unpaid internship', plural: 'unpaid internships', value: analytics.unpaidInternships, tone: '' },
-    { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing, tone: '' },
+  // The six chart bars, in the Figma order: offers first (teal),
+  // then the two flag counts (danger red, amber), then the three
+  // neutral counts (ink — flips light in dark mode, so the bars
+  // stay readable on the dark raised surface).
+  const chartStats = [
+    { singular: 'offer saved', plural: 'offers saved', value: analytics.totalOffers, numeral: 'text-accent-text', bar: 'bg-accent' },
+    { singular: 'high-risk flag', plural: 'high-risk flags', value: analytics.highRiskFlags, numeral: 'text-danger', bar: 'bg-danger' },
+    { singular: 'medium-risk flag', plural: 'medium-risk flags', value: analytics.mediumRiskFlags, numeral: 'text-amber-ink', bar: 'bg-amber' },
+    { singular: 'salary missing', plural: 'salary missing', value: analytics.salaryMissing, numeral: '', bar: 'bg-ink' },
+    { singular: 'unpaid internship', plural: 'unpaid internships', value: analytics.unpaidInternships, numeral: '', bar: 'bg-ink' },
+    { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing, numeral: '', bar: 'bg-ink' },
   ];
+  // Bar heights are proportional to the tallest count (the 4-flag
+  // bar is full height, a 1-count bar a quarter of it). A zero
+  // count gets a 2px hairline stub so the baseline still reads.
+  const maxChartValue = Math.max(...chartStats.map((stat) => stat.value), 1);
 
   return (
     <div>
@@ -103,33 +115,39 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
 
       {rows !== null && rows.length > 0 && (
         <>
-          {/* One summary strip — the real numbers as designed stat
-              cells, not plain text: a large serif numeral over a
-              small uppercase label, hairline dividers between cells.
-              Still one honest strip computed from the real rows —
-              never the old six empty boxes. */}
-          <ul className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-lift sm:grid-cols-3 xl:grid-cols-6">
-            <li className="bg-surface-raised px-3 py-5 text-center">
-              <span className="block font-display text-4xl leading-none font-bold tracking-tight text-accent-text">
-                {analytics.totalOffers}
-              </span>
-              <span className="mt-2 block font-mono text-[11px] leading-relaxed font-semibold tracking-[0.12em] text-muted uppercase">
-                {pluralNoun(analytics.totalOffers, 'offer saved', 'offers saved')}
-              </span>
-            </li>
-            {summaryStats.map((stat) => (
-              <li key={stat.singular} className="bg-surface-raised px-3 py-5 text-center">
-                <span
-                  className={`block font-display text-4xl leading-none font-bold tracking-tight ${stat.tone}`}
-                >
-                  {stat.value}
-                </span>
-                <span className="mt-2 block font-mono text-[11px] leading-relaxed font-semibold tracking-[0.12em] text-muted uppercase">
-                  {pluralNoun(stat.value, stat.singular, stat.plural)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {/* "Analysis overview" — the real numbers as a bar chart:
+              a large serif numeral above each bar, the bar height
+              proportional to its count, a small uppercase label
+              below. Same data and labels as the strip it replaces. */}
+          <section
+            aria-label="Analysis overview"
+            className="mt-8 rounded-xl border border-line bg-surface-raised px-4 py-5 shadow-lift sm:px-6 sm:py-6"
+          >
+            <h2 className="font-display text-lg font-bold tracking-tight">Analysis overview</h2>
+            <ul className="mt-5 flex items-stretch gap-1">
+              {chartStats.map((stat) => (
+                <li key={stat.singular} className="flex min-w-0 flex-1 flex-col items-center">
+                  <span
+                    className={`font-display text-xl leading-none font-bold tracking-tight sm:text-2xl ${stat.numeral}`}
+                  >
+                    {stat.value}
+                  </span>
+                  <span className="mt-2 flex h-16 w-full items-end justify-center" aria-hidden="true">
+                    <span
+                      className={`w-7 rounded-t-sm sm:w-12 ${stat.value === 0 ? 'bg-line' : stat.bar}`}
+                      style={{
+                        height: `${(stat.value / maxChartValue) * 100}%`,
+                        minHeight: stat.value > 0 ? 6 : 2,
+                      }}
+                    />
+                  </span>
+                  <span className="mt-2 text-center font-mono text-[8px] leading-snug font-semibold tracking-[0.02em] text-muted uppercase sm:text-[10px]">
+                    {pluralNoun(stat.value, stat.singular, stat.plural)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <div className="mt-10">
             <Kicker>Recent analyses</Kicker>
