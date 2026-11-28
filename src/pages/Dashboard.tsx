@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileText, Plus } from 'lucide-react';
 import { computeAnalytics, listAnalyses, EMPTY_ANALYTICS, type RiskAnalytics, type SavedAnalysis } from '../db/analyses';
+import { pluralNoun } from '../ui/fieldValue';
 import AnalysisRow from '../ui/AnalysisRow';
 import { Kicker } from '../ui/Report';
 
@@ -38,11 +39,11 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
   const analytics: RiskAnalytics = rows ? computeAnalytics(rows) : EMPTY_ANALYTICS;
   const recent = rows ? rows.slice(0, 5) : [];
   const summaryStats = [
-    { label: 'high-risk flags', value: analytics.highRiskFlags },
-    { label: 'medium-risk flags', value: analytics.mediumRiskFlags },
-    { label: 'salary missing', value: analytics.salaryMissing },
-    { label: 'unpaid internships', value: analytics.unpaidInternships },
-    { label: 'certificate missing', value: analytics.certificateMissing },
+    { singular: 'high-risk flag', plural: 'high-risk flags', value: analytics.highRiskFlags },
+    { singular: 'medium-risk flag', plural: 'medium-risk flags', value: analytics.mediumRiskFlags },
+    { singular: 'salary missing', plural: 'salary missing', value: analytics.salaryMissing },
+    { singular: 'unpaid internship', plural: 'unpaid internships', value: analytics.unpaidInternships },
+    { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing },
   ];
 
   return (
@@ -115,11 +116,11 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
             <span className="hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {summaryStats.map((stat) => (
-                <li key={stat.label} className="flex items-baseline gap-1.5 text-sm">
+                <li key={stat.singular} className="flex items-baseline gap-1.5 text-sm">
                   <span className="font-display text-xl leading-none font-bold tracking-tight">
                     {stat.value}
                   </span>
-                  <span className="text-muted">{stat.label}</span>
+                  <span className="text-muted">{pluralNoun(stat.value, stat.singular, stat.plural)}</span>
                 </li>
               ))}
             </ul>

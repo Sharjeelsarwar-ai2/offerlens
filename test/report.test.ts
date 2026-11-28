@@ -16,6 +16,7 @@ import {
   flagSummary,
   rowEvidence,
 } from '../src/ui/comparisonReport';
+import { pluralNoun } from '../src/ui/fieldValue';
 
 let passed = 0;
 let failed = 0;
@@ -147,6 +148,16 @@ test('markdown ends with the honest method note', () => {
 test('flagSummary reads as one honest line', () => {
   eq(flagSummary([]), 'No flags — nothing in this letter tripped the rubric.');
   ok(flagSummary(swiftHire.flags).includes('check first'), 'high flags named');
+});
+
+test('pluralNoun: 1 reads singular, 0 and 2+ read plural (Dashboard summary, 29 Nov 2026)', () => {
+  eq(pluralNoun(1, 'unpaid internship', 'unpaid internships'), 'unpaid internship');
+  eq(pluralNoun(0, 'unpaid internship', 'unpaid internships'), 'unpaid internships');
+  eq(pluralNoun(2, 'high-risk flag', 'high-risk flags'), 'high-risk flags');
+  eq(pluralNoun(1, 'high-risk flag', 'high-risk flags'), 'high-risk flag');
+  eq(pluralNoun(1, 'medium-risk flag', 'medium-risk flags'), 'medium-risk flag');
+  eq(pluralNoun(1, 'salary missing', 'salary missing'), 'salary missing');
+  eq(pluralNoun(3, 'certificate missing', 'certificate missing'), 'certificate missing');
 });
 
 test('factDisplay formats pay and falls back to Not stated', () => {

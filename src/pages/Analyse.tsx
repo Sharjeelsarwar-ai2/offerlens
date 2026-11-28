@@ -457,7 +457,7 @@ export default function Analyse() {
                 {stage === 'routing' ? 'Checking on-device AI…' : 'Analysing…'}
               </span>
             ) : (
-              'Analyse on my device'
+              'Analyse'
             )}
           </button>
         </div>

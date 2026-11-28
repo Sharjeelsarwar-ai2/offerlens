@@ -13,3 +13,13 @@ export function formatValue(field: FieldName, value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
+
+/**
+ * The noun form for a count: 1 → singular, anything else → plural
+ * ("1 unpaid internship", "2 unpaid internships", "0 high-risk
+ * flags"). The Dashboard summary line uses it for every count, so a
+ * single saved offer never reads as "1 unpaid internships".
+ */
+export function pluralNoun(count: number, singular: string, plural: string): string {
+  return count === 1 ? singular : plural;
+}
