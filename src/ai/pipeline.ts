@@ -34,6 +34,50 @@ export interface PipelineProgress {
   message: string;
 }
 
+/**
+ * The intermediate result, emitted as soon as extraction finishes
+ * and BEFORE verification runs (28 Nov 2026, on-device speed work:
+ * Nano extraction alone takes ~5 min per letter on Hasnain's
+ * machine, and verification adds a second pass on top — so the
+ * fact sheet must reach the screen at the extraction mark, not
+ * only at the end of the whole run).
+ *
+ * `facts` is the sheet exactly as pulled — every field still
+ * 'unverified' (or 'needs_review' on a chunk conflict). It is NOT
+ * the verified sheet: nothing here has passed the second pass yet,
+ * so the UI must show it as "checking…" and must replace it with
+ * the final result's facts when they arrive. No flag, question or
+ * save may be derived from this payload.
+ */
+export interface ExtractionReady {
+  facts: ExtractedFacts;
+  chunks: number;
+  durationMs: number;
+  modelUsed: string;
+  inferenceSource: 'ON_DEVICE' | 'IN_CLOUD';
+  /** True when a chunk failed to parse even after the retry. */
+  partial: boolean;
+  /** Trail snapshot at the moment extraction finished. */
+  trail: AgentEvent[];
+}
+
+/** Pure builder for the intermediate payload — kept separate so it
+    is unit-testable without a model. */
+export function buildExtractionReady(
+  extraction: { facts: ExtractedFacts; chunks: number; durationMs: number; modelUsed: string; inferenceSource: 'ON_DEVICE' | 'IN_CLOUD'; partial: boolean },
+  trail: AgentEvent[],
+): ExtractionReady {
+  return {
+    facts: extraction.facts,
+    chunks: extraction.chunks,
+    durationMs: extraction.durationMs,
+    modelUsed: extraction.modelUsed,
+    inferenceSource: extraction.inferenceSource,
+    partial: extraction.partial,
+    trail,
+  };
+}
+
 export interface PipelineOptions {
   /** Label for this run's steps, e.g. "Offer A" on Compare. */
   label?: string;
@@ -41,6 +85,14 @@ export interface PipelineOptions {
   key?: string;
   /** Called with a fresh trail snapshot after every step change. */
   onEvent?: (events: AgentEvent[]) => void;
+  /**
+   * Called ONCE, immediately after extraction finishes and before
+   * verification starts, with the extracted (still unverified) fact
+   * sheet. Lets the UI show results progressively instead of all
+   * at once at the end. Optional — callers that ignore it see the
+   * exact same final result as before.
+   */
+  onExtracted?: (ready: ExtractionReady) => void;
 }
 
 function summaryLine(result: VerificationResult): string {
@@ -99,8 +151,13 @@ export async function runAnalysis(
     `${pulled} fields pulled · ${extraction.chunks} chunk${extraction.chunks === 1 ? '' : 's'} · ${(extraction.durationMs / 1000).toFixed(1)}s`,
   );
   emit();
+  // Progressive results: the extracted sheet goes out NOW, before
+  // the verification pass — on Nano the second pass costs minutes
+  // more, and the user should see the sheet at the extraction mark.
+  opts?.onExtracted?.(buildExtractionReady(extraction, trail.snapshot()));
 
   let verification: VerificationResult;
+  const verifyStarted = Date.now();
   try {
     trail.start(verifierStep.id, 'Checking the facts against the letter’s exact words…');
     emit();
@@ -122,7 +179,8 @@ export async function runAnalysis(
     emit();
     throw e;
   }
-  trail.finish(verifierStep.id, summaryLine(verification));
+  const verifyMs = Date.now() - verifyStarted;
+  trail.finish(verifierStep.id, `${summaryLine(verification)} · ${(verifyMs / 1000).toFixed(1)}s`);
   emit();
 
   trail.start(riskStep.id, 'Scoring the verified facts against the rubric…');

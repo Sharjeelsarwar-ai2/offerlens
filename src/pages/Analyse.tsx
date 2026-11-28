@@ -4,7 +4,8 @@ import { motion } from 'motion/react';
 import { Check, Cpu, FileText, Loader2, Lock, Save, Upload } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, ON_DEVICE_CHAR_LIMIT, type NanoAvailability, type RouteDecision } from '../ai/router';
 import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
-import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
+import { runAnalysis, type AnalysisResult, type ExtractionReady } from '../ai/pipeline';
+import { progressHint } from '../ui/progressHint';
 import type { ExtractionMode } from '../ai/extract';
 import { saveAnalysis } from '../db/analyses';
 import { useAuth } from '../auth/AuthProvider';
@@ -47,6 +48,19 @@ export default function Analyse() {
   const [availability, setAvailability] = useState<NanoAvailability | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  /**
+   * Progressive results (28 Nov 2026): the extracted sheet, shown
+   * the moment extraction finishes and before verification runs —
+   * on-device extraction alone takes ~5 min, so the user must see
+   * the sheet at the extraction mark, not only at the end. It is
+   * replaced by the verified `result` when the run completes, and
+   * cleared on any new run or error. While it is set the page shows
+   * it in a "checking…" state with no flags, no questions and no
+   * Save button.
+   */
+  const [extracted, setExtracted] = useState<ExtractionReady | null>(null);
+  /** The mode the current run is using — drives the honest time hint. */
+  const [runMode, setRunMode] = useState<ExtractionMode | null>(null);
   const [questions, setQuestions] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -88,6 +102,7 @@ export default function Analyse() {
         setStage('input');
         setDecision(null);
         setResult(null);
+        setExtracted(null);
         setError(null);
         setUploadInfo(null);
         setUploadError(null);
@@ -98,6 +113,7 @@ export default function Analyse() {
       setStage('input');
       setDecision(null);
       setResult(null);
+      setExtracted(null);
       setError(null);
       setQuestions([]);
       setUploadInfo(null);
@@ -134,6 +150,19 @@ export default function Analyse() {
     el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }, [stage]);
 
+  // The intermediate sheet (onExtracted) lands mid-run, while
+  // verification is still working — bring it into view the moment
+  // it first appears, the same way the final result does. Only on
+  // first appearance: the effect keys on `extracted`, which the
+  // pipeline sets exactly once per run.
+  useEffect(() => {
+    if (!extracted) return;
+    const el = resultsRef.current;
+    if (!el) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }, [extracted]);
+
   /**
    * File upload: the text is pulled out of the file on this device and
    * placed in the textarea for the user to check and edit. From there it
@@ -157,6 +186,7 @@ export default function Analyse() {
       setStage('input');
       setDecision(null);
       setResult(null);
+      setExtracted(null);
       setError(null);
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : String(e));
@@ -174,6 +204,7 @@ export default function Analyse() {
     setStage('input');
     setDecision(null);
     setResult(null);
+    setExtracted(null);
     setError(null);
     setUploadInfo(null);
     setUploadError(null);
@@ -183,6 +214,8 @@ export default function Analyse() {
     setStage('running');
     setError(null);
     setResult(null);
+    setExtracted(null);
+    setRunMode(mode);
     setSavedId(null);
     setSaveState('idle');
     try {
@@ -190,12 +223,21 @@ export default function Analyse() {
         onEvent: (snapshot) => {
           publish(snapshot);
         },
+        // Progressive results: the extracted sheet goes on screen
+        // the moment extraction finishes, honestly labelled
+        // unverified, instead of waiting out the whole verification
+        // pass. The final result replaces it below.
+        onExtracted: (ready) => {
+          setExtracted(ready);
+        },
       });
       setQuestions(analysis.questions);
       publish(analysis.trail);
+      setExtracted(null);
       setResult(analysis);
       setStage('results');
     } catch (e) {
+      setExtracted(null);
       setError(e instanceof Error ? e.message : String(e));
       setStage('error');
     }
@@ -393,8 +435,11 @@ export default function Analyse() {
           {uploadError}
         </p>
       )}
-      {stage === 'running' && (
-        <p className="mt-2 text-sm text-muted">Watch the agents work in the rail on the right.</p>
+      {stage === 'running' && runMode && (
+        <p className="mt-2 text-sm text-muted">
+          {progressHint(runMode === 'only_on_device' ? 'ON_DEVICE' : 'IN_CLOUD', extracted !== null)}{' '}
+          Watch the agents work in the rail on the right.
+        </p>
       )}
 
       {/* The pipeline, always visible — a judge sees the agents
@@ -506,6 +551,62 @@ export default function Analyse() {
             </div>
           </div>
         </motion.section>
+      )}
+
+      {/* Progressive results — the extracted sheet, on screen the
+          moment extraction finishes while verification still runs.
+          Honestly labelled "checking…": no flags, no questions, no
+          Save button until the verified result replaces it below. */}
+      {stage === 'running' && extracted && decision && availability && (
+        <motion.div
+          ref={resultsRef}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="mt-8"
+        >
+          <div className="rounded-lg border border-line bg-surface p-5">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+              Routing receipt
+            </p>
+            <dl className="mt-3 space-y-2 text-sm">
+              <div className="flex gap-2">
+                <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
+                <dd>{AVAILABILITY_LABEL[availability]}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-40 shrink-0 text-muted">Where it ran</dt>
+                <dd>
+                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
+                    {extracted.inferenceSource === 'ON_DEVICE' ? 'On device' : 'Cloud'}
+                  </span>
+                </dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-40 shrink-0 text-muted">Why</dt>
+                <dd className="text-ink-soft">{decision.reason}</dd>
+              </div>
+            </dl>
+            {extracted.partial && (
+              <p className="mt-3 text-sm text-ink-soft">
+                Part of the letter did not parse — the sheet below is partial; verification will
+                still check what was pulled.
+              </p>
+            )}
+          </div>
+
+          <div className="mt-8">
+            <ResultView
+              facts={extracted.facts}
+              flags={[]}
+              questions={[]}
+              ranWhere={extracted.inferenceSource === 'ON_DEVICE' ? 'on-device' : 'cloud'}
+              modelUsed={extracted.modelUsed}
+              durationMs={extracted.durationMs}
+              checking
+            />
+          </div>
+        </motion.div>
       )}
 
       {stage === 'results' && result && decision && availability && (

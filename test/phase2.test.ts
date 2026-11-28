@@ -14,6 +14,8 @@ import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/an
 import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
 import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep, idlePlanEvents, derivePipelineStages, pipelineOverallStatus } from '../src/ai/activity';
+import { buildExtractionReady } from '../src/ai/pipeline';
+import { progressHint } from '../src/ui/progressHint';
 import { extractTextFromFile, getFileKind, MAX_FILE_BYTES } from '../src/ai/upload';
 import { isAppCheckTokenError } from '../src/ai/engine';
 import type { RiskFlag } from '../src/core/rubric';
@@ -886,6 +888,79 @@ test('on-device run reports On-device, not Cloud', () => {
   const stages = derivePipelineStages(trail.snapshot());
   eq(stages[0].where, 'On device', 'on-device location shown');
   eq(stages[0].name, 'Extractor', 'name without the location suffix');
+});
+
+console.log('Progressive results — the intermediate extraction payload (28 Nov 2026, on-device speed work)');
+test('intermediate payload carries the extracted sheet verbatim, still unverified', () => {
+  const facts = factsWith({
+    role: field('Junior AI Engineer', 'Junior AI Engineer (full-time) at BrightPath.', 'unverified'),
+    pay_amount: field(120000, 'Rs 120,000 per month.', 'unverified'),
+    duration: field(null, null, 'needs_review'),
+  });
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_on_device')) trail.queue(step);
+  trail.start('extractor', 'Reading the letter…');
+  trail.finish('extractor', '13 fields pulled · 1 chunk · 301.2s');
+  const ready = buildExtractionReady(
+    { facts, chunks: 1, durationMs: 301200, modelUsed: 'Gemini Nano 4 (on-device)', inferenceSource: 'ON_DEVICE', partial: false },
+    trail.snapshot(),
+  );
+  ok(ready.facts === facts, 'same sheet object, not a copy that could drift');
+  eq(ready.facts.role.status, 'unverified', 'extraction status is NOT promoted to verified');
+  eq(ready.facts.duration.status, 'needs_review', 'chunk conflict stays needs_review');
+  eq(ready.facts.role.value, 'Junior AI Engineer', 'value untouched');
+});
+test('intermediate payload carries extraction metadata for the UI', () => {
+  const facts = emptyFacts();
+  const ready = buildExtractionReady(
+    { facts, chunks: 2, durationMs: 45200, modelUsed: 'gemini-3.5-flash', inferenceSource: 'IN_CLOUD', partial: true },
+    [],
+  );
+  eq(ready.chunks, 2, 'chunks');
+  eq(ready.durationMs, 45200, 'extraction elapsed');
+  eq(ready.modelUsed, 'gemini-3.5-flash', 'model');
+  eq(ready.inferenceSource, 'IN_CLOUD', 'source');
+  eq(ready.partial, true, 'partial flag survives — the UI must say so');
+});
+test('intermediate payload trail shows extractor done, verifier still queued', () => {
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_on_device')) trail.queue(step);
+  trail.start('extractor', 'Reading the letter…');
+  trail.finish('extractor', '13 fields pulled · 1 chunk · 301.2s');
+  const ready = buildExtractionReady(
+    { facts: emptyFacts(), chunks: 1, durationMs: 301200, modelUsed: 'Gemini Nano 4 (on-device)', inferenceSource: 'ON_DEVICE', partial: false },
+    trail.snapshot(),
+  );
+  eq(ready.trail.length, 3, 'three steps');
+  eq(ready.trail[0].status, 'done', 'extractor done at emission time');
+  eq(ready.trail[1].status, 'queued', 'verifier has not started yet');
+  eq(ready.trail[2].status, 'queued', 'risk check has not started yet');
+});
+
+console.log('Progressive results — honest run time hints (28 Nov 2026, on-device speed work)');
+test('time hint is honest and calm for on-device runs', () => {
+  eq(
+    progressHint('ON_DEVICE', false),
+    'Extraction on this device usually takes a few minutes — the fact sheet appears as soon as it’s ready.',
+    'before extraction, on-device: minutes, sheet at the extraction mark',
+  );
+  eq(
+    progressHint('ON_DEVICE', true),
+    'Verification still running — usually a few more minutes on-device.',
+    'verifying, on-device: a few more minutes',
+  );
+});
+test('time hint is shorter for cloud runs', () => {
+  eq(
+    progressHint('IN_CLOUD', false),
+    'Extraction usually takes under a minute — the fact sheet appears as soon as it’s ready.',
+    'before extraction, cloud: under a minute',
+  );
+  eq(
+    progressHint('IN_CLOUD', true),
+    'Verification still running — usually under a minute more.',
+    'verifying, cloud: under a minute more',
+  );
 });
 
 await Promise.all(pending);

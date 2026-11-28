@@ -46,6 +46,17 @@ const STATUS_BADGE: Record<FieldStatus, { label: string; className: string }> = 
   needs_review: { label: 'Needs review', className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink' },
 };
 
+/**
+ * The badge every field wears while the sheet is still being
+ * checked (progressive results, 28 Nov 2026): nothing is confirmed
+ * yet, so no field may claim "Verified" — and no field is singled
+ * out as "Check this" either, because every field is unchecked.
+ */
+const CHECKING_BADGE = {
+  label: 'Checking…',
+  className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink',
+};
+
 export function formatValue(field: FieldName, value: unknown): string {
   if (value === null || value === undefined) return 'Not specified';
   if (field === 'pay_amount' && typeof value === 'number') return `Rs ${value.toLocaleString('en-US')}`;
@@ -66,6 +77,17 @@ export interface ResultViewProps {
   dateLabel?: string;
   /** Extra actions rendered under the header (e.g. Save to history). */
   actions?: ReactNode;
+  /**
+   * Progressive-results state (28 Nov 2026): the sheet as pulled,
+   * before verification has run. Every field wears the "Checking…"
+   * badge, the verification summary is replaced by a plain warning
+   * that nothing is confirmed yet, and the flags + questions
+   * sections are withheld entirely — they do not exist yet, so the
+   * page must not claim "No flags" or "No questions". Callers in
+   * this state must also pass no `actions` (no Save button) and no
+   * flags/questions.
+   */
+  checking?: boolean;
 }
 
 export default function ResultView({
@@ -79,6 +101,7 @@ export default function ResultView({
   reasons,
   dateLabel,
   actions,
+  checking,
 }: ResultViewProps) {
   const [deepDive, setDeepDive] = useState<Record<string, { text?: string; loading?: boolean; error?: string }>>({});
   const [deepDiveEvents, setDeepDiveEvents] = useState<Record<string, AgentEvent[]>>({});
@@ -181,20 +204,30 @@ export default function ResultView({
         {modelUsed && <span className="font-mono text-xs text-muted">{modelUsed}</span>}
         {typeof durationMs === 'number' && <span className="text-muted">· {(durationMs / 1000).toFixed(1)}s</span>}
         {dateLabel && <span className="text-muted">· {dateLabel}</span>}
+        {checking && (
+          <span className="rounded-full bg-amber/15 px-2.5 py-0.5 font-medium text-amber-ink">Checking…</span>
+        )}
         {summary?.quoteCheckedOnly && (
           <span className="rounded-full bg-amber/15 px-2.5 py-0.5 font-medium text-amber-ink">Quote-checked only</span>
         )}
       </div>
 
-      {summary && (
+      {checking ? (
         <p className="mt-3 text-sm text-ink-soft">
-          Verification: {summary.verified} verified
-          {summary.corrected > 0 ? ` · ${summary.corrected} corrected` : ''}
-          {summary.notStated > 0 ? ` · ${summary.notStated} not stated` : ''}
-          {summary.unverified > 0 ? ` · ${summary.unverified} could not be confirmed` : ''}
-          {summary.needsReview > 0 ? ` · ${summary.needsReview} need review` : ''}
-          {summary.quoteCheckedOnly ? ' — the second model pass did not run, so these are quote-checked only.' : '.'}
+          Checking these facts against the letter&rsquo;s exact words — nothing here is confirmed
+          yet.
         </p>
+      ) : (
+        summary && (
+          <p className="mt-3 text-sm text-ink-soft">
+            Verification: {summary.verified} verified
+            {summary.corrected > 0 ? ` · ${summary.corrected} corrected` : ''}
+            {summary.notStated > 0 ? ` · ${summary.notStated} not stated` : ''}
+            {summary.unverified > 0 ? ` · ${summary.unverified} could not be confirmed` : ''}
+            {summary.needsReview > 0 ? ` · ${summary.needsReview} need review` : ''}
+            {summary.quoteCheckedOnly ? ' — the second model pass did not run, so these are quote-checked only.' : '.'}
+          </p>
+        )
       )}
 
       {actions && <div className="mt-4">{actions}</div>}
@@ -206,7 +239,7 @@ export default function ResultView({
       <dl className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
         {FIELD_NAMES.map((name) => {
           const field = facts[name];
-          const badge = STATUS_BADGE[field.status];
+          const badge = checking ? CHECKING_BADGE : STATUS_BADGE[field.status];
           return (
             <div key={name} className="px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -239,7 +272,7 @@ export default function ResultView({
         })}
       </dl>
 
-      {checkThis.length > 0 && (
+      {!checking && checkThis.length > 0 && (
         <div className="mt-6 rounded-lg border border-amber/60 bg-amber/10 p-4">
           <h3 className="font-medium">Check this</h3>
           <p className="mt-1 text-sm text-ink-soft">
@@ -256,9 +289,15 @@ export default function ResultView({
         </div>
       )}
 
-      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-        Risk flags {flags.length > 0 ? `(${flags.length})` : ''}
-      </p>
+      {checking ? (
+        <p className="mt-8 text-sm text-ink-soft">
+          Risk flags and questions to ask HR appear once verification finishes.
+        </p>
+      ) : (
+        <>
+          <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Risk flags {flags.length > 0 ? `(${flags.length})` : ''}
+          </p>
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What to watch before you sign</h2>
       {flags.length === 0 ? (
         <p className="mt-3 text-sm text-ink-soft">No flags — nothing in this letter tripped the rubric.</p>
@@ -301,6 +340,8 @@ export default function ResultView({
               Print / Save as PDF
             </button>
           </div>
+        </>
+      )}
         </>
       )}
 
