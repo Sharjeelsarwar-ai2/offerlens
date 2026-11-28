@@ -370,22 +370,28 @@ export default function Analyse() {
 
   return (
     <div>
-      {/* Compact header — one line of intro, no wall of text. */}
-      <p className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.18em] text-accent-text uppercase">
-        <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
-        New analysis
-      </p>
-      <h1 className="mt-2 font-display text-4xl leading-[1.05] font-bold tracking-tight">
-        Know what you&rsquo;re signing.
-      </h1>
-      <p className="mt-3 text-lg leading-relaxed text-ink-soft">
-        Paste an offer letter — OfferLens pulls the facts and flags what to ask HR.
-      </p>
+      {/* Hero — curved container holding the page title and intro. */}
+      <section className="analyse-hero mb-5 rounded-[2rem] border border-line bg-surface-raised px-6 py-7 shadow-lift sm:px-10 sm:py-9">
+        {/* Compact header — one line of intro, no wall of text. */}
+        <p className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.18em] text-accent-text uppercase">
+          <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
+          New analysis
+        </p>
+        <h1 className="mt-2 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+          Offer<span className="text-accent-text">Lens</span>
+        </h1>
+        <p className="mt-2 font-display text-xl leading-snug font-bold tracking-tight text-ink-soft sm:text-2xl">
+          Know what you&rsquo;re signing.
+        </p>
+        <p className="mt-3 text-lg leading-relaxed text-ink-soft">
+          Paste an offer letter — OfferLens pulls the facts and flags what to ask HR.
+        </p>
+      </section>
 
       {/* Composer — the letter work, first. A big input with the
           pill Analyse button inside it; upload lives in the
           composer's toolbar, not below the fold. */}
-      <div className={`mt-5 rounded-lg border border-line bg-surface-raised shadow-lift focus-within:border-accent-text ${hideForPrint}`}>
+      <div className={`rounded-lg border border-line bg-surface-raised shadow-lift focus-within:border-accent-text ${hideForPrint}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5">
           <label htmlFor="letter" className="flex items-center gap-2 text-sm font-medium">
             <FileText size={16} aria-hidden="true" />
