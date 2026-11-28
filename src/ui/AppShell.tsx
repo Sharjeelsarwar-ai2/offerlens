@@ -464,8 +464,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      {/* Center workspace. */}
-      <div className="flex min-w-0 flex-col lg:h-screen lg:overflow-y-auto">
+      {/* Center workspace — dotted paper background (see .app-workspace-bg). */}
+      <div className="app-workspace-bg flex min-w-0 flex-col lg:h-screen lg:overflow-y-auto">
         <div className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-4xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <button
@@ -507,7 +507,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 sm:px-6 lg:px-8">{children}</main>
 
         <footer className="mx-auto w-full max-w-4xl px-4 pb-3 sm:px-6 lg:px-8">
           <p className="text-xs leading-relaxed text-muted">

@@ -96,6 +96,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Workspace background — a faint engineering dot grid over the
+   paper: structured and quiet, never busy. The dots are the ink
+   colour at 8%, so the same treatment reads in dark mode too.
+   Applied to the workspace column only; the sidebar and the
+   agent rail keep their own solid surfaces. */
+.app-workspace-bg {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ink) 8%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+}
+
 ::selection {
   background: var(--color-action);
   color: #ffffff;

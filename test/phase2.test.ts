@@ -13,7 +13,7 @@ import { checkField } from '../src/ai/evidence';
 import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/analyses';
 import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
-import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep, idlePlanEvents } from '../src/ai/activity';
+import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep, idlePlanEvents, derivePipelineStages, pipelineOverallStatus } from '../src/ai/activity';
 import { extractTextFromFile, getFileKind, MAX_FILE_BYTES } from '../src/ai/upload';
 import { isAppCheckTokenError } from '../src/ai/engine';
 import type { RiskFlag } from '../src/core/rubric';
@@ -662,6 +662,68 @@ test('isAppCheckTokenError rejects non-401 and non-App-Check errors', () => {
   ok(!isAppCheckTokenError(new Error('[403] Permission denied.')), '403 rejected');
   ok(!isAppCheckTokenError(new Error('[401] Unauthorized')), '401 without App Check rejected');
   ok(!isAppCheckTokenError(new Error('Firebase App Check token is invalid')), 'no 401, no match');
+});
+
+console.log('Pipeline stepper — derivePipelineStages (28 Nov 2026, professional redesign)');
+test('idle (null events) shows the three stages queued with honest locations', () => {
+  const stages = derivePipelineStages(null);
+  eq(stages.length, 3, 'three stages');
+  eq(stages[0].name, 'Extractor', 'stage 1 name');
+  eq(stages[1].name, 'Verifier', 'stage 2 name');
+  eq(stages[2].name, 'Risk check', 'stage 3 name');
+  eq(stages[0].where, 'On-device / Cloud', 'extractor location undecided before routing');
+  eq(stages[1].where, 'On-device / Cloud', 'verifier location undecided before routing');
+  eq(stages[2].where, 'Rules · no AI', 'risk check never claims AI');
+  ok(stages[2].isCheck, 'risk check is the check kind');
+  ok(!stages[0].isCheck && !stages[1].isCheck, 'agents are not checks');
+  ok(stages.every((s) => s.status === 'queued'), 'all queued');
+  ok(stages.every((s) => s.line === null), 'no line while queued');
+  eq(pipelineOverallStatus(stages), 'ready', 'overall ready');
+});
+test('live working extractor shows its activity; the others stay queued', () => {
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_in_cloud')) trail.queue(step);
+  trail.start('extractor', 'Reading chunk 1 of 3…');
+  const stages = derivePipelineStages(trail.snapshot());
+  eq(stages[0].status, 'working', 'extractor working');
+  eq(stages[0].where, 'Cloud', 'location taken from the event name');
+  eq(stages[0].line, 'Reading chunk 1 of 3…', 'live activity shown');
+  eq(stages[1].status, 'queued', 'verifier still queued');
+  eq(stages[2].status, 'queued', 'risk still queued');
+  eq(pipelineOverallStatus(stages), 'running', 'overall running');
+});
+test('live done stages show their one-line results; overall done', () => {
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_in_cloud')) trail.queue(step);
+  trail.start('extractor', 'Reading…');
+  trail.finish('extractor', '13 fields pulled · 1 chunk · 53.7s');
+  trail.start('verifier', 'Checking…');
+  trail.finish('verifier', '13 verified · 4 not stated');
+  trail.finish('risk', 'No flags — nothing tripped the rubric');
+  const stages = derivePipelineStages(trail.snapshot());
+  eq(stages[0].line, '13 fields pulled · 1 chunk · 53.7s', 'extractor result');
+  eq(stages[1].line, '13 verified · 4 not stated', 'verifier result');
+  eq(stages[2].line, 'No flags — nothing tripped the rubric', 'risk result');
+  eq(stages[2].where, 'Rules · no AI', 'risk check never gains a model location');
+  ok(stages.every((s) => s.status === 'done'), 'all done');
+  eq(pipelineOverallStatus(stages), 'done', 'overall done');
+});
+test('live failed stage shows the error and overall failed', () => {
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_in_cloud')) trail.queue(step);
+  trail.fail('extractor', 'Extraction failed on chunk 1: model error');
+  const stages = derivePipelineStages(trail.snapshot());
+  eq(stages[0].status, 'failed', 'extractor failed');
+  eq(stages[0].line, 'Extraction failed on chunk 1: model error', 'honest error shown');
+  eq(pipelineOverallStatus(stages), 'failed', 'overall failed');
+});
+test('on-device run reports On-device, not Cloud', () => {
+  const trail = new AgentTrail();
+  for (const step of pipelineStepPlan('only_on_device')) trail.queue(step);
+  trail.start('extractor', 'Reading on this device…');
+  const stages = derivePipelineStages(trail.snapshot());
+  eq(stages[0].where, 'On device', 'on-device location shown');
+  eq(stages[0].name, 'Extractor', 'name without the location suffix');
 });
 
 await Promise.all(pending);

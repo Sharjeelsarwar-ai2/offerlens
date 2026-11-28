@@ -167,6 +167,77 @@ export function idlePlanEvents(): AgentEvent[] {
 }
 
 /**
+ * The pipeline stepper's view model (28 Nov 2026, professional
+ * redesign): the three analysis stages, from the idle plan or the
+ * live trail, so the stepper and the rail can never disagree. Pure
+ * — the component only renders what this returns.
+ */
+export interface PipelineStageView {
+  id: string;
+  index: number;
+  /** Base name, without the run location (that lives in `where`). */
+  name: string;
+  detail: string;
+  /** Where it runs: "On-device / Cloud" before routing decides,
+      the real location during a run, "Rules · no AI" for the check. */
+  where: string;
+  isCheck: boolean;
+  status: AgentStatus;
+  /** Activity line while working, one-line result when done,
+      error message when failed, null while queued. */
+  line: string | null;
+}
+
+const PLAN_WHERE = ['On-device / Cloud', 'On-device / Cloud', 'Rules · no AI'];
+
+/** One-line detail per stage, for the stepper's narrow cards — the
+    rail keeps the longer idle-plan detail. */
+const SHORT_DETAIL: Record<string, string> = {
+  extractor: 'Pulls the facts out of the letter.',
+  verifier: 'Checks every fact against the letter.',
+  risk: 'Flags risky clauses by fixed rules.',
+};
+
+export function derivePipelineStages(events: AgentEvent[] | null): PipelineStageView[] {
+  const idle = idlePlanEvents().slice(0, 3);
+  return idle.map((step, i) => {
+    const live = events?.find((e) => e.id === step.id || e.id.startsWith(`${step.id}-`));
+    if (!live) {
+      return {
+        id: step.id,
+        index: i + 1,
+        name: step.name,
+        detail: SHORT_DETAIL[step.id] ?? step.detail,
+        where: PLAN_WHERE[i],
+        isCheck: step.kind === 'check',
+        status: 'queued' as AgentStatus,
+        line: null,
+      };
+    }
+    const parts = live.name.split('·');
+    return {
+      id: step.id,
+      index: i + 1,
+      name: parts[0]?.trim() || step.name,
+      detail: SHORT_DETAIL[step.id] ?? step.detail,
+      where: step.kind === 'check' ? 'Rules · no AI' : (parts[1]?.trim() ?? PLAN_WHERE[i]),
+      isCheck: step.kind === 'check',
+      status: live.status,
+      line: live.status === 'queued' ? null : live.activity,
+    };
+  });
+}
+
+export type PipelineOverall = 'ready' | 'running' | 'done' | 'failed';
+
+export function pipelineOverallStatus(stages: PipelineStageView[]): PipelineOverall {
+  if (stages.some((s) => s.status === 'failed')) return 'failed';
+  if (stages.some((s) => s.status === 'working')) return 'running';
+  if (stages.length > 0 && stages.every((s) => s.status === 'done')) return 'done';
+  return 'ready';
+}
+
+/**
  * Mutable trail with immutable snapshots: every mutation returns a
  * fresh array of fresh event objects, so React state updates and an
  * old snapshot never changes under the UI.

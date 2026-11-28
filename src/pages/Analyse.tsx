@@ -9,6 +9,7 @@ import type { ExtractionMode } from '../ai/extract';
 import { saveAnalysis } from '../db/analyses';
 import { useAuth } from '../auth/AuthProvider';
 import { useAgentActivity } from '../ui/AgentActivityContext';
+import PipelineStepper from '../ui/PipelineStepper';
 import { SAMPLE_LETTERS } from '../data/samples';
 import ResultView from '../ui/ResultView';
 import QaPanel from '../ui/QaPanel';
@@ -24,16 +25,15 @@ const AVAILABILITY_LABEL: Record<NanoAvailability, string> = {
 };
 
 /**
- * The workspace: the letter work comes first, above the fold — a
- * compact header, the textarea + upload, the Analyse button, and
- * the two samples as "Try one" cards. The agent team lives in the
- * right rail (always visible, idle before any run); the old hero
- * and agent-team cards are gone, so the input is no longer pushed
- * below the fold. Results land in this same column.
- *
- * The run's agent activity is published to the shell's activity
- * context, so the rail shows the live trail; this page no longer
- * renders its own AgentTrail.
+ * The workspace, restructured (28 Nov 2026, professional redesign):
+ * compact header with one line of intro → the pipeline stepper,
+ * always visible (the agents before anything runs) → the composer
+ * (big input, pill Analyse inside it, upload in its toolbar) →
+ * Try one, compact, two across. The agent team lives in the right
+ * rail (always visible, idle before any run); results land in this
+ * same column. The run's agent activity is published to the shell's
+ * activity context, so the rail shows the live trail; this page no
+ * longer renders its own AgentTrail.
  */
 export default function Analyse() {
   const { user } = useAuth();
@@ -222,88 +222,50 @@ export default function Analyse() {
 
   return (
     <div>
-      {/* Compact workspace header — the work starts immediately. */}
+      {/* Compact header — one line of intro, no wall of text. */}
       <p className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.18em] text-accent-text uppercase">
         <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
         New analysis
       </p>
-      <h1 className="mt-2 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+      <h1 className="mt-2 font-display text-4xl leading-[1.05] font-bold tracking-tight">
         Know what you&rsquo;re signing.
       </h1>
-      <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-soft">
-        Paste an offer or internship letter. OfferLens pulls the facts, checks each one against
-        the letter&rsquo;s exact words, and flags the clauses worth asking HR about — before you sign.
+      <p className="mt-3 text-lg leading-relaxed text-ink-soft">
+        Paste an offer letter — OfferLens pulls the facts and flags what to ask HR.
       </p>
 
-      {/* How it works — one box, everything in it. No instructions
-          scattered at the bottom of the page. */}
-      <div className="mt-6 rounded-lg border border-line bg-surface p-5">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-          How it works
-        </p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
-          <li>Paste the letter below, upload it as a PDF, DOCX or TXT file — or load a sample.</li>
-          <li>
-            Press <span className="font-medium text-ink">Analyse</span> — the agents pull the
-            facts, check each one against the letter&rsquo;s exact words, and flag the risky clauses.
-          </li>
-          <li>Read the verified fact sheet, then ask HR the questions it lists.</li>
-        </ol>
-        <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">
-          OfferLens explains letters; it is not legal advice. It never invents a clause — if a
-          field is not in the letter, it says Not stated.
-        </p>
+      {/* The pipeline, always visible — a judge sees the agents
+          before pressing anything. Replaces the old "How it works"
+          box: the steps are the instruction now. */}
+      <div className="mt-5">
+        <PipelineStepper />
       </div>
 
-      {/* Try one — the samples, as cards. */}
-      <div className="mt-6">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-          Try one
-        </p>
-        <div className="mt-2 space-y-2">
-          {SAMPLE_LETTERS.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              onClick={() => loadSample(sample.id)}
-              className="block w-full rounded-full border border-line bg-surface px-4 py-3 text-left hover:border-accent-text"
-            >
-              <span className="block text-sm font-medium">{sample.label}</span>
-              <span className="mt-0.5 block text-xs text-muted">
-                {sample.id === 'clean'
-                  ? 'See what a clean letter looks like — no flags.'
-                  : 'See the flags on a risky letter — deposit, unpaid, bond.'}
-              </span>
-            </button>
-          ))}
+      {/* Composer — the letter work, first. A big input with the
+          pill Analyse button inside it; upload lives in the
+          composer's toolbar, not below the fold. */}
+      <div className="mt-5 rounded-lg border border-line bg-surface focus-within:border-accent-text">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5">
+          <label htmlFor="letter" className="flex items-center gap-2 text-sm font-medium">
+            <FileText size={16} aria-hidden="true" />
+            Your offer letter
+          </label>
+          <span className="text-xs text-muted">
+            {letter.length.toLocaleString()} characters
+            {overLimit
+              ? ` — over the ${ON_DEVICE_CHAR_LIMIT.toLocaleString()}-character on-device limit; it will be split into chunks`
+              : ''}
+          </span>
         </div>
-      </div>
-
-      <div className="mt-8">
-        <label htmlFor="letter" className="flex items-center gap-2 text-sm font-medium">
-          <FileText size={16} aria-hidden="true" />
-          Your offer letter
-        </label>
         <textarea
           id="letter"
           value={letter}
           onChange={(e) => setLetter(e.target.value)}
-          rows={10}
+          rows={5}
           placeholder="Paste the full text of your offer or internship letter here, or upload the file below…"
-          className="mt-2 w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
+          className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
         />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-          <span>
-            {letter.length.toLocaleString()} characters
-            {overLimit ? ` — over the ${ON_DEVICE_CHAR_LIMIT.toLocaleString()}-character on-device limit; it would be split into chunks` : ''}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Lock size={14} aria-hidden="true" />
-            Your letter is read on this device. Nothing is sent anywhere unless you ask for the cloud deep-dive.
-          </span>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5">
           <input
             ref={fileInputRef}
             type="file"
@@ -325,44 +287,69 @@ export default function Analyse() {
             )}
             {uploadBusy ? 'Reading file…' : 'Upload a file'}
           </button>
-          <p className="text-sm text-muted">
-            {ACCEPT_LABEL} — the text is pulled out on this device, so you can check it in the box
-            above before analysing. The file itself is never sent anywhere and never saved.
-          </p>
+          <span className="hidden text-xs text-muted md:block">
+            {ACCEPT_LABEL} — text is pulled out on this device.
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleAnalyse()}
+            disabled={empty || stage === 'routing' || stage === 'running'}
+            className="ml-auto rounded-full bg-action px-5 py-2.5 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {stage === 'routing' || stage === 'running' ? (
+              <span className="flex items-center gap-2">
+                <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+                {stage === 'routing' ? 'Checking on-device AI…' : 'Analysing…'}
+              </span>
+            ) : (
+              'Analyse on my device'
+            )}
+          </button>
         </div>
-        {uploadInfo && (
-          <p className="mt-2 rounded-md border border-accent/40 bg-accent/5 px-3 py-2.5 text-sm">
-            <span className="font-medium">{uploadInfo.fileName}</span> —{' '}
-            {uploadInfo.chars.toLocaleString()} characters placed in the box above; edit it before
-            analysing. {uploadInfo.note ? ` ${uploadInfo.note}` : ''}
-          </p>
-        )}
-        {uploadError && (
-          <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2.5 text-sm text-ink-soft">
-            {uploadError}
-          </p>
-        )}
       </div>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+        <Lock size={13} aria-hidden="true" />
+        Your letter stays on this device unless you ask for the cloud deep-dive. Not legal
+        advice — and never invents a clause.
+      </p>
+      {uploadInfo && (
+        <p className="mt-2 rounded-md border border-accent/40 bg-accent/5 px-3 py-2.5 text-sm">
+          <span className="font-medium">{uploadInfo.fileName}</span> —{' '}
+          {uploadInfo.chars.toLocaleString()} characters placed in the box above; edit it before
+          analysing. {uploadInfo.note ? ` ${uploadInfo.note}` : ''}
+        </p>
+      )}
+      {uploadError && (
+        <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2.5 text-sm text-ink-soft">
+          {uploadError}
+        </p>
+      )}
+      {stage === 'running' && (
+        <p className="mt-2 text-sm text-muted">Watch the agents work in the rail on the right.</p>
+      )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void handleAnalyse()}
-          disabled={empty || stage === 'routing' || stage === 'running'}
-          className="rounded-full bg-action px-5 py-3 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {stage === 'routing' || stage === 'running' ? (
-            <span className="flex items-center gap-2">
-              <Loader2 size={17} className="animate-spin" aria-hidden="true" />
-              {stage === 'routing' ? 'Checking on-device AI…' : 'Analysing…'}
-            </span>
-          ) : (
-            'Analyse on my device'
-          )}
-        </button>
-        {stage === 'running' && (
-          <span className="text-sm text-muted">Watch the agents work in the rail on the right.</span>
-        )}
+      {/* Try one — compact, two across, under the composer. */}
+      <div className="mt-5">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+          Try one
+        </p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {SAMPLE_LETTERS.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => loadSample(sample.id)}
+              className="rounded-full border border-line bg-surface px-4 py-2 text-left hover:border-accent-text"
+            >
+              <span className="block text-sm font-medium">{sample.label}</span>
+              <span className="mt-0.5 block text-xs text-muted">
+                {sample.id === 'clean'
+                  ? 'See what a clean letter looks like — no flags.'
+                  : 'See the flags on a risky letter — deposit, unpaid, bond.'}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {empty && stage === 'input' && (
