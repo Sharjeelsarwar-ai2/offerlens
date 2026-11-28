@@ -10,6 +10,7 @@ import { applyRubric, durationInWeeks } from '../src/core/rubric';
 import { buildQuestions } from '../src/core/questions';
 import { chunkLetter, emptyFacts, mergeChunks, parseExtractionJson, type ExtractedFacts, type FieldName } from '../src/ai/extract';
 import { checkField } from '../src/ai/evidence';
+import { buildVerificationPrompt } from '../src/agents/verify';
 import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/analyses';
 import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
@@ -342,7 +343,7 @@ test('pay figure with different formatting still matches', () => {
   eq(r.field.value, 120000);
 });
 
-console.log('Prompt v3 — Rules 12–16 (28 Nov 2026, from the 43/52 rerun)');
+console.log('Prompt v3 — Rules 12–16 (28 Nov 2026, from the 43/52 rerun) + Prompt v4 Rule 17 (29 Nov 2026, from the cloud check on Letter 2)');
 const PROGREE_LETTER = `Progree — Your Career Our Mission
 
 INTERNSHIP OFFER LETTER
@@ -485,6 +486,23 @@ test('v3 rule 16b: non-compete inside the IP field is dropped', () => {
 test('v3 rule 16c: a clean IP value still passes', () => {
   const r = checkField('ip_ownership_clause', field('Company owns inventions, code, designs and documentation', 'All inventions, code, designs and documentation you create during your employment, using company equipment or relating to company business, are the exclusive property of NorthBridge Systems.'), NORTHBRIDGE_LETTER);
   eq(r.field.value, 'Company owns inventions, code, designs and documentation');
+});
+
+console.log('Prompt v4 — Rule 17 (29 Nov 2026, from the cloud check on Letter 2)');
+test('v4 rule 17a: duration derived from start + end dates passes the code check', () => {
+  const r = checkField('duration', field('1 month (15 November – 15 December 2026)', 'Start Date: November 15, 2026'), DEVIXO_LETTER);
+  eq(r.field.value, '1 month (15 November – 15 December 2026)', 'derived duration survives verification pass 1');
+});
+test('v4 rule 17b: derived duration with an invented end date is dropped', () => {
+  const r = checkField('duration', field('1 month (15 November – 15 December 2026)', 'End Date: December 15, 2027'), DEVIXO_LETTER);
+  eq(r.field.value, null, 'evidence quote is not in the letter');
+});
+test('v4 rule 17c: verification prompt accepts a computed duration — and only duration', () => {
+  const p = buildVerificationPrompt('duration', '1 month (15 November – 15 December 2026)', 'Start Date: November 15, 2026', DEVIXO_LETTER);
+  if (!p.includes('may be COMPUTED from a start date and an end date')) throw new Error('duration note missing from verification prompt');
+  if (!p.includes('BOTH dates appear in the letter chunk')) throw new Error('duration note does not require both dates');
+  const q = buildVerificationPrompt('start_date', '15 November 2026', 'Start Date: November 15, 2026', DEVIXO_LETTER);
+  if (q.includes('COMPUTED')) throw new Error('duration note leaked into another field');
 });
 
 console.log('Chunk merge — no first-wins (guide Step 3)');
