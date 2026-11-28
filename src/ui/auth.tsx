@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ScanSearch } from 'lucide-react';
 
 /** Shared quiet-form parts for the Step 11 account screens. */
 
@@ -15,12 +16,15 @@ export function AuthCard({
 }) {
   return (
     <div className="mx-auto max-w-md">
+      <span className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-action text-white" aria-hidden="true">
+        <ScanSearch size={20} />
+      </span>
       {kicker && (
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{kicker}</p>
       )}
       <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{title}</h1>
       {intro && <p className="mt-2 leading-relaxed text-ink-soft">{intro}</p>}
-      <div className="mt-6 rounded-xl border border-line bg-surface p-6 shadow-sm">{children}</div>
+      <div className="mt-6 rounded-xl border border-line bg-surface-raised p-6 shadow-lift">{children}</div>
     </div>
   );
 }
@@ -54,7 +58,7 @@ export function Field({
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         required={required}
-        className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base focus:border-accent-text"
+        className="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-base focus:border-accent-text"
       />
     </div>
   );

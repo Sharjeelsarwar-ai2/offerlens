@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import AppShell from './ui/AppShell';
 import { AgentActivityProvider } from './ui/AgentActivityContext';
 import { useAuth } from './auth/AuthProvider';
@@ -21,7 +22,12 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (loading) {
-    return <p className="py-16 text-center text-muted">Checking your session…</p>;
+    return (
+      <p className="flex items-center justify-center gap-2 py-16 text-muted">
+        <Loader2 size={17} className="animate-spin" aria-hidden="true" />
+        Checking your session…
+      </p>
+    );
   }
   if (!user) {
     return <Navigate to="/login" state={{ from: location.pathname, note: 'Sign in to see your dashboard' }} replace />;

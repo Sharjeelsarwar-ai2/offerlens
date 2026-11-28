@@ -27,7 +27,7 @@ export function flagLine(row: SavedAnalysis): string {
 
 export default function AnalysisRow({ row }: { row: SavedAnalysis }) {
   return (
-    <li className="rounded-lg border border-line bg-surface transition-colors hover:border-accent/50">
+    <li className="rounded-lg border border-line bg-surface transition-all hover:border-accent/50 hover:shadow-soft">
       <Link to={`/history/${row.id}`} className="flex items-center gap-3 px-4 py-3.5">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

@@ -9,6 +9,20 @@
   /* Card background. Replaces the old hard-coded white cards, so
      cards stay readable in dark mode. */
   --color-surface: #ffffff;
+  /* Raised surface — the primary working surface (composer, auth
+     card, report card): one step above the page, with a real shadow.
+     In dark mode it is a step lighter than the card surface, so cards
+     separate from the page instead of melting into it. */
+  --color-surface-raised: #ffffff;
+  /* Sunken surface — quiet panels and field tints, a step below the
+     card surface. Defining it also repairs the dead
+     `hover:bg-surface-muted` classes (the token never existed, so
+     those hovers did nothing). */
+  --color-surface-muted: #f1efe8;
+  /* Shadows — two levels only: soft for cards, lift for the one
+     focal surface per page. */
+  --shadow-soft: 0 1px 2px rgb(10 20 24 / 0.06), 0 2px 8px rgb(10 20 24 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(10 20 24 / 0.06), 0 10px 28px rgb(10 20 24 / 0.09);
   --color-line: #d9e2e0;
   /* Deep teal — the action colour. White on it is ~6.6:1, so it is
      safe for button text and links; the bright teal is for dots,
@@ -64,6 +78,10 @@
   --color-ink-soft: #c3cfca;
   --color-bg: #0e1518;
   --color-surface: #1b2724;
+  --color-surface-raised: #22302d;
+  --color-surface-muted: #16211e;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 12px 32px rgb(0 0 0 / 0.35);
   --color-line: #2b3a38;
   --color-accent-text: #5ed3c6;
   --color-amber-ink: #f0c44c;
@@ -110,6 +128,17 @@ body {
   background-size: 22px 22px;
 }
 
+/* Dark mode: the dots are light ink on a dark page, so the same 8%
+   nearly vanishes — lift them slightly so the workspace keeps its
+   texture without getting busy. */
+.dark .app-workspace-bg {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-ink) 12%, transparent) 1px,
+    transparent 1.5px
+  );
+}
+
 ::selection {
   background: var(--color-action);
   color: #ffffff;
@@ -122,7 +151,10 @@ body {
   button,
   a {
     cursor: pointer;
-    transition-property: color, background-color, border-color;
+    /* transform joins the list so the press feedback
+       (`active:scale-[0.98]` on primary buttons) animates instead
+       of snapping. */
+    transition-property: color, background-color, border-color, transform;
     transition-duration: 150ms;
     transition-timing-function: ease-out;
   }
@@ -146,6 +178,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-dot {
     animation: none;
+  }
+  button:active,
+  a:active {
+    transform: none;
   }
 }
 

@@ -39,11 +39,11 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
   const analytics: RiskAnalytics = rows ? computeAnalytics(rows) : EMPTY_ANALYTICS;
   const recent = rows ? rows.slice(0, 5) : [];
   const summaryStats = [
-    { singular: 'high-risk flag', plural: 'high-risk flags', value: analytics.highRiskFlags },
-    { singular: 'medium-risk flag', plural: 'medium-risk flags', value: analytics.mediumRiskFlags },
-    { singular: 'salary missing', plural: 'salary missing', value: analytics.salaryMissing },
-    { singular: 'unpaid internship', plural: 'unpaid internships', value: analytics.unpaidInternships },
-    { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing },
+    { singular: 'high-risk flag', plural: 'high-risk flags', value: analytics.highRiskFlags, tone: 'text-danger' },
+    { singular: 'medium-risk flag', plural: 'medium-risk flags', value: analytics.mediumRiskFlags, tone: 'text-amber-ink' },
+    { singular: 'salary missing', plural: 'salary missing', value: analytics.salaryMissing, tone: '' },
+    { singular: 'unpaid internship', plural: 'unpaid internships', value: analytics.unpaidInternships, tone: '' },
+    { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing, tone: '' },
   ];
 
   return (
@@ -74,8 +74,8 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
       {rows === null && !error && <p className="mt-8 text-muted">Loading your dashboard…</p>}
 
       {rows !== null && rows.length === 0 && (
-        <div className="mt-8 rounded-xl border border-line bg-surface p-8 text-center shadow-sm sm:p-10">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-text">
+        <div className="mt-8 rounded-xl border border-line bg-surface p-6 text-center shadow-sm sm:p-8">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-text ring-1 ring-accent/30">
             <FileText size={22} aria-hidden="true" />
           </span>
           <h2 className="mt-4 font-display text-2xl font-bold tracking-tight">No analyses saved yet</h2>
@@ -114,10 +114,10 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
               </span>
             </p>
             <span className="hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
-            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-2 sm:flex sm:flex-wrap sm:items-center">
               {summaryStats.map((stat) => (
                 <li key={stat.singular} className="flex items-baseline gap-1.5 text-sm">
-                  <span className="font-display text-xl leading-none font-bold tracking-tight">
+                  <span className={`font-display text-xl leading-none font-bold tracking-tight ${stat.tone}`}>
                     {stat.value}
                   </span>
                   <span className="text-muted">{pluralNoun(stat.value, stat.singular, stat.plural)}</span>

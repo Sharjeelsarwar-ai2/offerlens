@@ -15,7 +15,7 @@ export default function Privacy() {
         OfferLens reads your offer letter to explain it. It does not keep the letter itself.
       </p>
 
-      <div className="mt-8 space-y-4">
+      <div className="mt-8 space-y-3">
         <ReportSection title="On your device first">
           <p className="leading-relaxed text-ink-soft">
             When your browser can run on-device AI (Gemini Nano), the letter is read on your

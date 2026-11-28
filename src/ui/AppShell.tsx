@@ -216,7 +216,6 @@ function SidebarContent({
                   <FileText size={15} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{sample.label}</span>
-                    <span className="block text-xs text-muted">Try one — loads into the Analyse box</span>
                   </span>
                 </Link>
               </li>
@@ -232,18 +231,15 @@ function SidebarContent({
 
       <div className="mt-auto border-t border-line px-4 py-4">
         {onCollapse ? (
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <UserCard />
-            </div>
+          <div className="space-y-2">
+            <UserCard />
             <button
               type="button"
               onClick={onCollapse}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
+              className="flex w-full items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-soft hover:bg-line/60 hover:text-ink"
             >
               <PanelLeftClose size={16} aria-hidden="true" />
+              Collapse sidebar
             </button>
           </div>
         ) : showAuth && !user ? (
@@ -352,6 +348,9 @@ function breadcrumbFor(pathname: string): string {
 export default function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
+  // Auth pages are their own moment: no agent rail, no top-bar
+  // auth buttons, no breadcrumb — the page H1 carries it.
+  const isAuthRoute = ['/login', '/signup', '/forgot-password', '/reset-password'].includes(location.pathname);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [recent, setRecent] = useState<SavedAnalysis[] | null>(null);
   const [nano, setNano] = useState<NanoAvailability | null>(null);
@@ -412,7 +411,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const closeDrawer = () => setDrawerOpen(false);
 
   return (
-    <div className="min-h-screen bg-bg text-ink lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)_320px] lg:overflow-hidden">
+    <div
+      className={`min-h-screen bg-bg text-ink lg:grid lg:h-screen ${
+        isAuthRoute ? 'lg:grid-cols-[auto_minmax(0,1fr)]' : 'lg:grid-cols-[auto_minmax(0,1fr)_320px]'
+      } lg:overflow-hidden`}
+    >
       {/* Left sidebar — desktop. ONE aside: its width animates
           240px ↔ 64px (300ms, ease-in-out) and the two contents
           cross-fade inside it, so the fold glides instead of
@@ -482,11 +485,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </span>
               <span className="font-display">OfferLens</span>
             </Link>
-            <p className="hidden min-w-0 flex-1 truncate text-sm text-muted lg:block">
-              {breadcrumbFor(location.pathname)}
-            </p>
+            {!isAuthRoute && (
+              <p className="hidden min-w-0 flex-1 truncate text-sm text-muted lg:block">
+                {breadcrumbFor(location.pathname)}
+              </p>
+            )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              {!user && (
+              {!user && !isAuthRoute && (
                 <span className="hidden items-center gap-2 lg:flex">
                   <Link
                     to="/login"
@@ -519,25 +524,28 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </p>
         </footer>
 
-        <div className="no-print z-10 border-t border-line bg-bg/95 backdrop-blur lg:sticky lg:bottom-0">
-          <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 font-mono text-[11px] text-muted sm:px-6 lg:px-8">
-            <span className="flex items-center gap-1.5">
+        <div className="no-print z-10 border-t border-line bg-surface lg:sticky lg:bottom-0">
+          <div className="mx-auto flex w-full max-w-4xl flex-nowrap items-center gap-x-2 overflow-hidden px-4 py-2 font-mono text-[11px] whitespace-nowrap text-muted sm:px-6 lg:px-8">
+            <span className="flex shrink-0 items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
               On-device AI: {nano === null ? 'Checking…' : NANO_LABEL[nano]}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>Cloud: {isFirebaseConfigured() ? 'Firebase AI Logic' : 'not connected'}</span>
-            <span aria-hidden="true">·</span>
-            <span>Data: {isSupabaseConfigured() ? 'Supabase' : 'not connected'}</span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline">Cloud: {isFirebaseConfigured() ? 'Firebase AI Logic' : 'not connected'}</span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline">Data: {isSupabaseConfigured() ? 'Supabase' : 'not connected'}</span>
           </div>
         </div>
       </div>
 
-      {/* Right rail — agents, always visible. Stacks below the
-          workspace on mobile. */}
-      <aside className="no-print border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l lg:px-5">
-        <AgentRail />
-      </aside>
+      {/* Right rail — agents, always visible on working pages.
+          Auth pages hide it (step B): the sign-in form is the
+          whole page. Stacks below the workspace on mobile. */}
+      {!isAuthRoute && (
+        <aside className="no-print border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l lg:px-5">
+          <AgentRail />
+        </aside>
+      )}
     </div>
   );
 }

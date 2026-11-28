@@ -385,7 +385,7 @@ export default function Analyse() {
       {/* Composer — the letter work, first. A big input with the
           pill Analyse button inside it; upload lives in the
           composer's toolbar, not below the fold. */}
-      <div className={`mt-5 rounded-lg border border-line bg-surface focus-within:border-accent-text ${hideForPrint}`}>
+      <div className={`mt-5 rounded-lg border border-line bg-surface-raised shadow-lift focus-within:border-accent-text ${hideForPrint}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5">
           <label htmlFor="letter" className="flex items-center gap-2 text-sm font-medium">
             <FileText size={16} aria-hidden="true" />
@@ -404,7 +404,7 @@ export default function Analyse() {
           onChange={(e) => setLetter(e.target.value)}
           rows={5}
           placeholder="Paste the full text of your offer or internship letter here, or upload the file below…"
-          className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
+          className="mt-1 w-full resize-y border-0 bg-surface-muted px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
         />
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5">
           <input
@@ -449,7 +449,7 @@ export default function Analyse() {
             type="button"
             onClick={() => void handleAnalyse()}
             disabled={empty || stage === 'routing' || stage === 'running'}
-            className="ml-auto rounded-full bg-action px-5 py-2.5 font-semibold text-white shadow-md hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto rounded-full bg-action px-5 py-2.5 font-semibold text-white shadow-md hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:shadow-none motion-safe:active:scale-[0.98]"
           >
             {stage === 'routing' || stage === 'running' ? (
               <span className="flex items-center gap-2">
@@ -505,7 +505,7 @@ export default function Analyse() {
               key={sample.id}
               type="button"
               onClick={() => loadSample(sample.id)}
-              className="rounded-full border border-accent/50 bg-accent/5 px-4 py-2 text-left shadow-sm hover:border-accent-text hover:bg-accent/10"
+              className="rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-sm transition-shadow hover:border-accent-text hover:shadow-soft"
             >
               <span className="block text-sm font-semibold">{sample.label}</span>
               <span className="mt-0.5 block text-xs text-muted">
@@ -576,7 +576,7 @@ export default function Analyse() {
               <button
                 type="button"
                 onClick={() => void runPipeline('only_in_cloud')}
-                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
+                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
               >
                 Yes, use the cloud
               </button>
@@ -670,7 +670,7 @@ export default function Analyse() {
                         type="button"
                         disabled={saveState === 'saving'}
                         onClick={() => void handleSave()}
-                        className="flex items-center gap-1.5 rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted motion-safe:active:scale-[0.98]"
                       >
                         <Save size={16} aria-hidden="true" />
                         {saveState === 'saving' ? 'Saving…' : 'Save to my history'}

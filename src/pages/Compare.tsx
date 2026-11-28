@@ -176,7 +176,7 @@ export default function Compare() {
           upload in one place, so the page reads as two documents
           going in, not two bare textareas. */}
       <div className={`mt-8 grid gap-6 sm:grid-cols-2 ${hideForPrint}`}>
-        <div className="rounded-lg border border-line bg-surface focus-within:border-accent-text">
+        <div className="rounded-lg border border-line bg-surface-raised shadow-sm focus-within:border-accent-text">
           <div className="flex items-center justify-between gap-2 px-4 pt-3">
             <label htmlFor="offer-a" className="flex items-center gap-2 text-sm font-medium">
               <FileText size={16} aria-hidden="true" />
@@ -190,7 +190,7 @@ export default function Compare() {
             onChange={(e) => setOfferA(e.target.value)}
             rows={10}
             placeholder="Paste the first offer letter…"
-            className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
+            className="mt-1 w-full resize-y border-0 bg-bg px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2.5">
             <input
@@ -205,7 +205,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.a}
               onClick={() => fileInputRefA.current?.click()}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-accent/60 bg-surface px-4 py-2 text-sm font-medium shadow-sm hover:border-accent-text hover:bg-accent/5 disabled:opacity-50"
             >
               {uploadBusy.a ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -225,7 +225,7 @@ export default function Compare() {
             </p>
           )}
         </div>
-        <div className="rounded-lg border border-line bg-surface focus-within:border-accent-text">
+        <div className="rounded-lg border border-line bg-surface-raised shadow-sm focus-within:border-accent-text">
           <div className="flex items-center justify-between gap-2 px-4 pt-3">
             <label htmlFor="offer-b" className="flex items-center gap-2 text-sm font-medium">
               <FileText size={16} aria-hidden="true" />
@@ -239,7 +239,7 @@ export default function Compare() {
             onChange={(e) => setOfferB(e.target.value)}
             rows={10}
             placeholder="Paste the second offer letter…"
-            className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
+            className="mt-1 w-full resize-y border-0 bg-bg px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2.5">
             <input
@@ -254,7 +254,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.b}
               onClick={() => fileInputRefB.current?.click()}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-accent/60 bg-surface px-4 py-2 text-sm font-medium shadow-sm hover:border-accent-text hover:bg-accent/5 disabled:opacity-50"
             >
               {uploadBusy.b ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -281,7 +281,7 @@ export default function Compare() {
           type="button"
           onClick={() => void handleCompare()}
           disabled={empty || stage === 'running'}
-          className="flex items-center gap-2 rounded-full bg-action px-5 py-3 font-medium text-white hover:bg-action-hover disabled:opacity-50"
+          className="flex items-center gap-2 rounded-full bg-action px-5 py-3 font-medium text-white shadow-md hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted disabled:shadow-none motion-safe:active:scale-[0.98]"
         >
           {stage === 'running' ? (
             <>
@@ -327,7 +327,7 @@ export default function Compare() {
             <button
               type="button"
               onClick={() => void runBoth('only_in_cloud')}
-              className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
+              className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
             >
               Yes, use the cloud
             </button>

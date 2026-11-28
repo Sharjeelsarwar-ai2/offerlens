@@ -154,7 +154,7 @@ export default function ResultView({
         <h3 className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
         <ul className="mt-2 space-y-3">
           {group.map((flag) => (
-            <li key={flag.rule} className={`rounded-lg border border-line bg-surface p-4 ${spine}`}>
+            <li key={flag.rule} className={`rounded-lg border border-line bg-surface-raised p-4 shadow-soft ${spine}`}>
               <p className="font-medium">{flag.rule}</p>
               <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
                 {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
@@ -239,7 +239,7 @@ export default function ResultView({
 
       {actions && <div className="no-print mt-4">{actions}</div>}
 
-      <dl className="mt-5 divide-y divide-line rounded-lg border border-line bg-surface">
+      <dl className="mt-5 divide-y divide-line rounded-lg border border-line bg-surface-raised shadow-soft">
         {FIELD_NAMES.map((name) => {
           const field = facts[name];
           const badge = checking ? CHECKING_BADGE : STATUS_BADGE[field.status];
@@ -298,7 +298,7 @@ export default function ResultView({
         </p>
       ) : (
         <>
-          <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+          <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
             Risk flags {flags.length > 0 ? `(${flags.length})` : ''}
           </p>
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What to watch before you sign</h2>
@@ -312,7 +312,7 @@ export default function ResultView({
         </>
       )}
 
-      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+      <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
         Questions to ask HR
       </p>
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Take these to HR</h2>

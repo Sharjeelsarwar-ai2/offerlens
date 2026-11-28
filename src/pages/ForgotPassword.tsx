@@ -34,7 +34,7 @@ export default function ForgotPassword() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-full bg-action px-4 py-3 font-medium text-white hover:bg-action-hover disabled:opacity-50"
+            className="w-full rounded-full bg-action px-4 py-3 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted motion-safe:active:scale-[0.98]"
           >
             {busy ? 'Sending…' : 'Send reset link'}
           </button>
