@@ -512,6 +512,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <footer className="mx-auto w-full max-w-4xl px-4 pb-3 sm:px-6 lg:px-8">
           <p className="text-xs leading-relaxed text-muted">
             Built for #BuildHybridAI 2026 — Web / Chrome track.
+            <span aria-hidden="true"> · </span>
+            <Link to="/privacy" className="underline hover:text-ink-soft">
+              Privacy
+            </Link>
           </p>
         </footer>
 
