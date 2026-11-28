@@ -158,7 +158,7 @@ export default function ResultView({
                       type="button"
                       disabled={deepDive[flag.rule]?.loading}
                       onClick={() => void handleDeepDive(flag)}
-                      className="rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+                      className="rounded-full border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
                     >
                       {deepDive[flag.rule]?.loading ? 'Deep-dive agent is working…' : 'Ask the Deep-dive agent — sends only this clause and the facts'}
                     </button>
@@ -287,7 +287,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => void copyQuestions()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
+              className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
             >
               {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
               {copied ? 'Copied' : 'Copy questions'}
@@ -295,7 +295,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
+              className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
             >
               <Printer size={15} aria-hidden="true" />
               Print / Save as PDF

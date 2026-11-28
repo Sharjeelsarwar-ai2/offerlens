@@ -10,24 +10,28 @@
      cards stay readable in dark mode. */
   --color-surface: #ffffff;
   --color-line: #d9e2e0;
-  /* Deep teal — the action colour. White on it is ~5.9:1, so it is
+  /* Deep teal — the action colour. White on it is ~6.6:1, so it is
      safe for button text and links; the bright teal is for dots,
      marks and large shapes only. Never flipped — buttons keep the
      same colour in both modes. */
   --color-accent: #00695c;
   --color-accent-ink: #004d40;
   --color-accent-bright: #00b8a9;
-  /* Amber — the PRIMARY action colour (28 Nov 2026, own-structure
-     pass): solid buttons, the active nav pill and the brand mark.
-     Ink text on amber is ~8:1, so buttons use text-ink-deep, never
-     white. Never flipped — amber reads the same in both modes. */
-  --color-action: #e8a317;
-  --color-action-hover: #cf920e;
+  /* Deep teal — the PRIMARY action colour again (28 Nov 2026,
+     colour revert at the user's request): solid buttons, the
+     active nav pill and the brand mark. White on it is ~6.6:1,
+     so buttons use white text, never ink. Never flipped — the
+     same teal reads in both modes. Amber is secondary only
+     (risk flags, warning callouts, small highlights). */
+  --color-action: #00695c;
+  --color-action-hover: #00574a;
   /* Accent as TEXT (links, stamps, focus rings). Flips light in dark
      mode, where the deep teal would be unreadable on a dark surface. */
   --color-accent-text: #00695c;
   --color-teal: #00b8a9;
   --color-teal-dark: #00796b;
+  /* Amber — SECONDARY only (risk flags, warning callouts, small
+     highlights), never a primary action. */
   --color-amber: #e8a317;
   /* Dark amber for small text on white (~5.9:1); the bright amber
      stays for fills and borders. Flips light in dark mode. */
@@ -94,7 +98,7 @@ body {
 
 ::selection {
   background: var(--color-action);
-  color: var(--color-ink-deep);
+  color: #ffffff;
 }
 
 /* ui-styling + ui-ux-pro-max: every interactive element gets a visible

@@ -203,7 +203,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.a}
               onClick={() => fileInputRefA.current?.click()}
-              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
             >
               {uploadBusy.a ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -248,7 +248,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.b}
               onClick={() => fileInputRefB.current?.click()}
-              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
             >
               {uploadBusy.b ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -275,7 +275,7 @@ export default function Compare() {
           type="button"
           onClick={() => void handleCompare()}
           disabled={empty || stage === 'running'}
-          className="flex items-center gap-2 rounded-lg bg-action px-5 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
+          className="flex items-center gap-2 rounded-full bg-action px-5 py-3 font-medium text-white hover:bg-action-hover disabled:opacity-50"
         >
           {stage === 'running' ? (
             <>
@@ -321,14 +321,14 @@ export default function Compare() {
             <button
               type="button"
               onClick={() => void runBoth('only_in_cloud')}
-              className="rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover"
+              className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
             >
               Yes, use the cloud
             </button>
             <button
               type="button"
               onClick={() => setStage('declined')}
-              className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
+              className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
             >
               No — keep them on this device
             </button>
@@ -396,7 +396,7 @@ export default function Compare() {
                 type="button"
                 disabled={explaining}
                 onClick={() => void handleExplain()}
-                className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+                className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
               >
                 {explaining ? 'Asking the Comparison agent…' : 'Explain this ranking — sends only the two fact sheets'}
               </button>

@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="mt-3 text-ink-soft">That page does not exist in OfferLens.</p>
       <Link
         to="/"
-        className="mt-5 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
+        className="mt-5 inline-block rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover"
       >
         Go to Analyse
       </Link>

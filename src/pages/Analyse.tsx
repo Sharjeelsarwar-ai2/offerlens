@@ -266,7 +266,7 @@ export default function Analyse() {
               key={sample.id}
               type="button"
               onClick={() => loadSample(sample.id)}
-              className="block w-full rounded-lg border border-line bg-surface px-4 py-3 text-left hover:border-accent-text"
+              className="block w-full rounded-full border border-line bg-surface px-4 py-3 text-left hover:border-accent-text"
             >
               <span className="block text-sm font-medium">{sample.label}</span>
               <span className="mt-0.5 block text-xs text-muted">
@@ -316,7 +316,7 @@ export default function Analyse() {
             type="button"
             disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
           >
             {uploadBusy ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -349,7 +349,7 @@ export default function Analyse() {
           type="button"
           onClick={() => void handleAnalyse()}
           disabled={empty || stage === 'routing' || stage === 'running'}
-          className="rounded-lg bg-action px-5 py-3 font-medium text-ink-deep hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-full bg-action px-5 py-3 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {stage === 'routing' || stage === 'running' ? (
             <span className="flex items-center gap-2">
@@ -423,14 +423,14 @@ export default function Analyse() {
               <button
                 type="button"
                 onClick={() => void runPipeline('only_in_cloud')}
-                className="rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover"
+                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
               >
                 Yes, use the cloud
               </button>
               <button
                 type="button"
                 onClick={() => setStage('declined')}
-                className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
+                className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
               >
                 No — keep it on this device
               </button>
@@ -496,7 +496,7 @@ export default function Analyse() {
                         type="button"
                         disabled={saveState === 'saving'}
                         onClick={() => void handleSave()}
-                        className="flex items-center gap-1.5 rounded-lg bg-action px-4 py-2.5 font-medium text-ink-deep hover:bg-action-hover disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover disabled:opacity-50"
                       >
                         <Save size={16} aria-hidden="true" />
                         {saveState === 'saving' ? 'Saving…' : 'Save to my history'}

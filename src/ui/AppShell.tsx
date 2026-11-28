@@ -33,8 +33,9 @@ import ThemeToggle from './ThemeToggle';
  *   rounded, dark-ink icon strip (64px) that floats in its column
  *   — the fold mechanism the research agent has, in OfferLens's
  *   own dark styling, not the research agent's white strip.
- * - Amber is the primary action colour (buttons, active nav, brand
- *   mark); teal is secondary. The research agent is bright green.
+ * - Deep teal is the primary action colour (buttons, active nav,
+ *   brand mark); amber is secondary only (risk flags, highlights).
+ *   The research agent is bright green.
  * - Auth lives in the TOP BAR (right side, next to the theme
  *   toggle), not at the sidebar bottom. The sidebar bottom holds
  *   the collapse control and, when signed in, the user card.
@@ -78,7 +79,7 @@ function UserCard() {
   return (
     <div className="flex items-center gap-2.5">
       <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-sm font-semibold text-ink-deep"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-sm font-semibold text-white"
         aria-hidden="true"
       >
         {(user.email ?? '?').slice(0, 1).toUpperCase()}
@@ -91,7 +92,7 @@ function UserCard() {
         onClick={() => void signOut()}
         aria-label="Log out"
         title="Log out"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-soft hover:text-ink"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
       >
         <LogOut size={15} aria-hidden="true" />
       </button>
@@ -123,7 +124,7 @@ function SidebarContent({
     <div className="flex min-h-full flex-col">
       <div className="flex items-center gap-2 px-4 pt-5">
         <Link to="/" onClick={onNavigate} className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-action text-ink-deep">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action text-white">
             <ScanSearch size={18} aria-hidden="true" />
           </span>
           <span className="font-display truncate">OfferLens</span>
@@ -133,7 +134,7 @@ function SidebarContent({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-soft hover:text-ink"
+            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
           >
             <X size={17} aria-hidden="true" />
           </button>
@@ -144,7 +145,7 @@ function SidebarContent({
         <Link
           to="/?new=1"
           onClick={onNavigate}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-ink-deep hover:bg-action-hover"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
         >
           <Plus size={16} aria-hidden="true" />
           New analysis
@@ -159,8 +160,8 @@ function SidebarContent({
             end={end}
             onClick={onNavigate}
             className={({ isActive }) =>
-              `mt-0.5 flex items-center gap-2.5 rounded-md px-3 py-2 text-sm ${
-                isActive ? 'bg-action font-medium text-ink-deep' : 'text-ink-soft hover:bg-line/60 hover:text-ink'
+              `mt-0.5 flex items-center gap-2.5 rounded-full px-3 py-2 text-sm ${
+                isActive ? 'bg-action font-medium text-white' : 'text-ink-soft hover:bg-line/60 hover:text-ink'
               }`
             }
           >
@@ -188,7 +189,7 @@ function SidebarContent({
                   <Link
                     to={`/history/${row.id}`}
                     onClick={onNavigate}
-                    className="block rounded-md px-2 py-1.5 hover:bg-line/60"
+                    className="block rounded-full px-2 py-1.5 hover:bg-line/60"
                     title={recentTitle(row)}
                   >
                     <p className="truncate text-sm font-medium">{recentTitle(row)}</p>
@@ -210,7 +211,7 @@ function SidebarContent({
                 <Link
                   to={`/?sample=${sample.id}`}
                   onClick={onNavigate}
-                  className="flex items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-line/60"
+                  className="flex items-start gap-2 rounded-full px-2 py-1.5 text-sm hover:bg-line/60"
                 >
                   <FileText size={15} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
                   <span className="min-w-0">
@@ -240,7 +241,7 @@ function SidebarContent({
               onClick={onCollapse}
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-soft hover:text-ink"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
             >
               <PanelLeftClose size={16} aria-hidden="true" />
             </button>
@@ -250,14 +251,14 @@ function SidebarContent({
             <Link
               to="/login"
               onClick={onNavigate}
-              className="flex-1 rounded-md border border-line bg-surface px-3 py-2 text-center text-sm hover:border-accent-text"
+              className="flex-1 rounded-full border border-line bg-surface px-3 py-2 text-center text-sm hover:border-accent-text"
             >
               Log in
             </Link>
             <Link
               to="/signup"
               onClick={onNavigate}
-              className="flex-1 rounded-md bg-action px-3 py-2 text-center text-sm font-medium text-ink-deep hover:bg-action-hover"
+              className="flex-1 rounded-full bg-action px-3 py-2 text-center text-sm font-medium text-white hover:bg-action-hover"
             >
               Sign up
             </Link>
@@ -280,7 +281,7 @@ function FoldedStrip({ onExpand }: { onExpand: () => void }) {
         to="/"
         aria-label="OfferLens — home"
         title="OfferLens"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-action text-ink-deep"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-white"
       >
         <ScanSearch size={18} aria-hidden="true" />
       </Link>
@@ -288,7 +289,7 @@ function FoldedStrip({ onExpand }: { onExpand: () => void }) {
         to="/?new=1"
         aria-label="New analysis"
         title="New analysis"
-        className="mt-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-action text-ink-deep hover:bg-action-hover"
+        className="mt-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-white hover:bg-action-hover"
       >
         <Plus size={17} aria-hidden="true" />
       </Link>
@@ -302,8 +303,8 @@ function FoldedStrip({ onExpand }: { onExpand: () => void }) {
               aria-label={label}
               title={label}
               aria-current={active ? 'page' : undefined}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                active ? 'bg-action text-ink-deep' : 'text-fog hover:bg-white/10 hover:text-on-dark'
+              className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                active ? 'bg-action text-white' : 'text-fog hover:bg-white/10 hover:text-on-dark'
               }`}
             >
               <Icon size={17} aria-hidden="true" />
@@ -314,7 +315,7 @@ function FoldedStrip({ onExpand }: { onExpand: () => void }) {
       <div className="mt-auto flex flex-col items-center gap-2">
         {user && (
           <span
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-action text-sm font-semibold text-ink-deep"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-action text-sm font-semibold text-white"
             title={user.email ?? ''}
             aria-label={user.email ?? 'Signed in'}
           >
@@ -326,7 +327,7 @@ function FoldedStrip({ onExpand }: { onExpand: () => void }) {
           onClick={onExpand}
           aria-label="Expand sidebar"
           title="Expand sidebar"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-fog hover:bg-white/10 hover:text-on-dark"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-fog hover:bg-white/10 hover:text-on-dark"
         >
           <PanelLeftOpen size={17} aria-hidden="true" />
         </button>
@@ -411,21 +412,42 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const closeDrawer = () => setDrawerOpen(false);
 
   return (
-    <div
-      className={`min-h-screen bg-bg text-ink lg:grid lg:h-screen lg:overflow-hidden ${
-        folded ? 'lg:grid-cols-[64px_minmax(0,1fr)_320px]' : 'lg:grid-cols-[240px_minmax(0,1fr)_320px]'
-      }`}
-    >
-      {/* Left sidebar — desktop, expanded or folded. */}
-      {folded ? (
-        <aside className="hidden lg:block lg:h-screen lg:overflow-hidden" aria-label="Sidebar, collapsed">
-          <FoldedStrip onExpand={() => setFoldedPersist(false)} />
-        </aside>
-      ) : (
-        <aside className="hidden border-r border-line bg-surface lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
+    <div className="min-h-screen bg-bg text-ink lg:grid lg:h-screen lg:grid-cols-[auto_minmax(0,1fr)_320px] lg:overflow-hidden">
+      {/* Left sidebar — desktop. ONE aside: its width animates
+          240px ↔ 64px (300ms, ease-in-out) and the two contents
+          cross-fade inside it, so the fold glides instead of
+          snapping. The `auto` grid track follows the aside's
+          width, so the workspace and the agent rail glide with
+          it. Background and border fade with the width. Reduced
+          motion: no animation at all (motion-reduce). */}
+      <aside
+        aria-label={folded ? 'Sidebar, collapsed' : 'Sidebar'}
+        className="relative hidden border-r border-line bg-surface transition-[width,background-color,border-color] duration-300 ease-in-out motion-reduce:transition-none lg:block lg:h-screen lg:overflow-hidden"
+        style={{
+          width: folded ? 64 : 240,
+          backgroundColor: folded ? 'transparent' : undefined,
+          borderColor: folded ? 'transparent' : undefined,
+        }}
+      >
+        <div
+          aria-hidden={folded || undefined}
+          inert={folded}
+          className={`absolute inset-0 h-full overflow-y-auto transition-opacity duration-200 ease-in-out motion-reduce:transition-none ${
+            folded ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
+        >
           <SidebarContent recent={recent} onNavigate={() => {}} onCollapse={() => setFoldedPersist(true)} />
-        </aside>
-      )}
+        </div>
+        <div
+          aria-hidden={!folded || undefined}
+          inert={!folded}
+          className={`absolute inset-0 transition-opacity delay-100 duration-200 ease-in-out motion-reduce:transition-none motion-reduce:delay-0 ${
+            folded ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        >
+          <FoldedStrip onExpand={() => setFoldedPersist(false)} />
+        </div>
+      </aside>
 
       {/* Left sidebar — mobile drawer. */}
       {drawerOpen && (
@@ -450,12 +472,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-soft hover:text-ink lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink lg:hidden"
             >
               <Menu size={17} aria-hidden="true" />
             </button>
             <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight lg:hidden">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-action text-ink-deep">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-action text-white">
                 <ScanSearch size={18} aria-hidden="true" />
               </span>
               <span className="font-display">OfferLens</span>
@@ -468,13 +490,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 <span className="hidden items-center gap-2 lg:flex">
                   <Link
                     to="/login"
-                    className="rounded-md border border-line bg-surface px-3 py-2 text-sm hover:border-accent-text"
+                    className="rounded-full border border-line bg-surface px-3 py-2 text-sm hover:border-accent-text"
                   >
                     Log in
                   </Link>
                   <Link
                     to="/signup"
-                    className="rounded-md bg-action px-3 py-2 text-sm font-medium text-ink-deep hover:bg-action-hover"
+                    className="rounded-full bg-action px-3 py-2 text-sm font-medium text-white hover:bg-action-hover"
                   >
                     Sign up
                   </Link>
