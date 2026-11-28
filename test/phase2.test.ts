@@ -113,6 +113,23 @@ test('Long letter is chunked, still on-device', () => {
   eq(d.mode, 'only_on_device');
   ok(d.reason.includes('split into chunks'), 'chunk reason shown');
 });
+test('cloudRequested + Nano available → ask, consent first, never silent local', () => {
+  const d = decideRoute({ availability: 'available', letterLength: 1000, online: true, cloudConsented: false, cloudRequested: true });
+  eq(d.mode, 'ask');
+  ok(d.reason.includes('chose the cloud'), 'choice reason shown');
+});
+test('cloudRequested + Nano downloading → ask too (cloud instead of waiting)', () => {
+  const d = decideRoute({ availability: 'downloading', letterLength: 1000, online: true, cloudConsented: false, cloudRequested: true });
+  eq(d.mode, 'ask');
+});
+test('cloudRequested + offline → none, honest stop, never silent local', () => {
+  const d = decideRoute({ availability: 'available', letterLength: 1000, online: false, cloudConsented: false, cloudRequested: true });
+  eq(d.mode, 'none');
+});
+test('no cloudRequested + Nano available → only_on_device (default stays local)', () => {
+  const d = decideRoute({ availability: 'available', letterLength: 1000, online: true, cloudConsented: false });
+  eq(d.mode, 'only_on_device');
+});
 
 console.log('Rubric — one test per rule (guide Step 4)');
 const cleanFacts = factsWith({

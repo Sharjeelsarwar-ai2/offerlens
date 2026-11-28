@@ -30,10 +30,14 @@ export interface RouteInput {
   letterLength: number;
   online: boolean;
   cloudConsented: boolean;
+  /** The user explicitly chose the cloud instead of a local run
+      ("Use cloud instead"). Ask-first still applies: the consent
+      panel must confirm before anything is sent. */
+  cloudRequested?: boolean;
 }
 
 export function decideRoute(input: RouteInput): RouteDecision {
-  const { availability, letterLength, online, cloudConsented } = input;
+  const { availability, letterLength, online, cloudConsented, cloudRequested } = input;
   const chunked = letterLength > ON_DEVICE_CHAR_LIMIT;
 
   if (!online && availability !== 'available') {
@@ -42,6 +46,26 @@ export function decideRoute(input: RouteInput): RouteDecision {
       reason: 'You are offline and on-device AI is not ready — analysis needs Nano or a connection. Nothing was sent anywhere.',
       label: 'Not run',
     };
+  }
+
+  // The user explicitly chose the cloud instead of a local run: ask
+  // first (the consent panel), never silently run local, never send
+  // without confirmation. Offline + cloud requested = honest stop.
+  if (cloudRequested) {
+    if (!online) {
+      return {
+        mode: 'none',
+        reason: 'You chose the cloud, but you are offline — the cloud needs a connection. Nothing was sent anywhere.',
+        label: 'Not run',
+      };
+    }
+    if (availability === 'available' || availability === 'downloadable' || availability === 'downloading') {
+      return {
+        mode: 'ask',
+        reason: 'You chose the cloud instead of on-device AI. Nothing leaves this device until you say so.',
+        label: 'Needs your choice',
+      };
+    }
   }
 
   if (availability === 'available') {

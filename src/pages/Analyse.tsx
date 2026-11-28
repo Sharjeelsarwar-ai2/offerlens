@@ -25,15 +25,17 @@ const AVAILABILITY_LABEL: Record<NanoAvailability, string> = {
 };
 
 /**
- * The workspace, restructured (28 Nov 2026, professional redesign):
- * compact header with one line of intro → the pipeline stepper,
- * always visible (the agents before anything runs) → the composer
- * (big input, pill Analyse inside it, upload in its toolbar) →
- * Try one, compact, two across. The agent team lives in the right
- * rail (always visible, idle before any run); results land in this
- * same column. The run's agent activity is published to the shell's
- * activity context, so the rail shows the live trail; this page no
- * longer renders its own AgentTrail.
+ * The workspace, restructured (28 Nov 2026, professional redesign;
+ * reordered 28 Nov 2026 on Hasnain's feedback): compact header with
+ * one line of intro → the composer (big input, pill Analyse inside
+ * it, upload in its toolbar) → the pipeline stepper, always visible
+ * (the agents before anything runs) → privacy line → Try one,
+ * compact, two across. The agent team lives in the right rail
+ * (always visible, idle before any run); results land in this same
+ * column, and when a run completes the page scrolls to them. The
+ * run's agent activity is published to the shell's activity
+ * context, so the rail shows the live trail; this page no longer
+ * renders its own AgentTrail.
  */
 export default function Analyse() {
   const { user } = useAuth();
@@ -54,9 +56,22 @@ export default function Analyse() {
   const [uploadBusy, setUploadBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const deepLinkHandled = useRef(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const empty = letter.trim().length === 0;
   const overLimit = letter.length > ON_DEVICE_CHAR_LIMIT;
+
+  // The "Use cloud instead" choice: shown only when a run would be
+  // local-only (Nano available) and there is a letter to run. It
+  // replaces the upload-format label in the toolbar so the row
+  // stays on one line at desktop width (otherwise the toolbar wraps
+  // and Try one drops ~50px below the 1440x900 budget).
+  const showCloudChoice =
+    availability === 'available' &&
+    !empty &&
+    stage !== 'running' &&
+    stage !== 'routing' &&
+    stage !== 'consent';
 
   // Sidebar deep links: ?sample=clean|risky loads a sample into the
   // box; ?new=1 starts a fresh analysis. Handled once, then the
@@ -91,6 +106,33 @@ export default function Analyse() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Probe Nano availability on mount so the composer can show the
+  // "Use cloud instead" choice before the run starts — the choice
+  // only makes sense when a local run is what would happen. The
+  // shell probes for its own status line; this is the same cheap
+  // local call, and handleAnalyse re-probes on every press anyway.
+  useEffect(() => {
+    let cancelled = false;
+    void probeNanoAvailability().then((avail) => {
+      if (!cancelled) setAvailability(avail);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // When a run completes, bring the results into view — the fact
+  // sheet lands below the fold, and the user should land on it, not
+  // have to hunt for it. Only on completion, never mid-run; an
+  // instant jump when the user prefers reduced motion.
+  useEffect(() => {
+    if (stage !== 'results') return;
+    const el = resultsRef.current;
+    if (!el) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }, [stage]);
 
   /**
    * File upload: the text is pulled out of the file on this device and
@@ -190,6 +232,31 @@ export default function Analyse() {
     }
   }
 
+  /**
+   * "Use cloud instead": the run goes to the cloud, but only through
+   * the existing ask-first consent panel — the letter is never sent
+   * until the user confirms there. Per-run only; nothing is stored,
+   * and the default stays local. The routing switch is unit-tested
+   * in test/phase2.test.ts (cloudRequested).
+   */
+  function handleUseCloudInstead() {
+    if (empty || !availability) return;
+    const route = decideRoute({
+      availability,
+      letterLength: letter.length,
+      online: navigator.onLine,
+      cloudConsented: false,
+      cloudRequested: true,
+    });
+    setDecision(route);
+    if (route.mode === 'ask') {
+      setStage('consent');
+    } else {
+      setError(route.reason);
+      setStage('error');
+    }
+  }
+
   async function handleSave() {
     if (!result || !user) return;
     setSaveState('saving');
@@ -234,13 +301,6 @@ export default function Analyse() {
         Paste an offer letter — OfferLens pulls the facts and flags what to ask HR.
       </p>
 
-      {/* The pipeline, always visible — a judge sees the agents
-          before pressing anything. Replaces the old "How it works"
-          box: the steps are the instruction now. */}
-      <div className="mt-5">
-        <PipelineStepper />
-      </div>
-
       {/* Composer — the letter work, first. A big input with the
           pill Analyse button inside it; upload lives in the
           composer's toolbar, not below the fold. */}
@@ -278,7 +338,7 @@ export default function Analyse() {
             type="button"
             disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-accent/60 bg-surface px-4 py-2.5 text-sm font-medium shadow-sm hover:border-accent-text hover:bg-accent/5 disabled:opacity-50"
           >
             {uploadBusy ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -287,14 +347,28 @@ export default function Analyse() {
             )}
             {uploadBusy ? 'Reading file…' : 'Upload a file'}
           </button>
-          <span className="hidden text-xs text-muted md:block">
-            {ACCEPT_LABEL} — text is pulled out on this device.
-          </span>
+          {!showCloudChoice && (
+            <span className="hidden text-xs text-muted md:block">
+              {ACCEPT_LABEL} — text is pulled out on this device.
+            </span>
+          )}
+          {showCloudChoice && (
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              Run on this device (Nano available)
+              <button
+                type="button"
+                onClick={handleUseCloudInstead}
+                className="rounded-full border border-accent/50 px-2.5 py-1 text-xs font-medium text-accent-text hover:border-accent-text hover:bg-accent/5"
+              >
+                Use cloud instead
+              </button>
+            </span>
+          )}
           <button
             type="button"
             onClick={() => void handleAnalyse()}
             disabled={empty || stage === 'routing' || stage === 'running'}
-            className="ml-auto rounded-full bg-action px-5 py-2.5 font-medium text-white hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="ml-auto rounded-full bg-action px-5 py-2.5 font-semibold text-white shadow-md hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {stage === 'routing' || stage === 'running' ? (
               <span className="flex items-center gap-2">
@@ -307,11 +381,6 @@ export default function Analyse() {
           </button>
         </div>
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-        <Lock size={13} aria-hidden="true" />
-        Your letter stays on this device unless you ask for the cloud deep-dive. Not legal
-        advice — and never invents a clause.
-      </p>
       {uploadInfo && (
         <p className="mt-2 rounded-md border border-accent/40 bg-accent/5 px-3 py-2.5 text-sm">
           <span className="font-medium">{uploadInfo.fileName}</span> —{' '}
@@ -328,6 +397,19 @@ export default function Analyse() {
         <p className="mt-2 text-sm text-muted">Watch the agents work in the rail on the right.</p>
       )}
 
+      {/* The pipeline, always visible — a judge sees the agents
+          without running anything. Below the composer now (28 Nov
+          2026, Hasnain's feedback): the letter-checking part comes
+          first, the pipeline sits in its place. */}
+      <div className="mt-5">
+        <PipelineStepper />
+      </div>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+        <Lock size={13} aria-hidden="true" />
+        Your letter stays on this device unless you ask for the cloud deep-dive. Not legal
+        advice — and never invents a clause.
+      </p>
+
       {/* Try one — compact, two across, under the composer. */}
       <div className="mt-5">
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -339,9 +421,9 @@ export default function Analyse() {
               key={sample.id}
               type="button"
               onClick={() => loadSample(sample.id)}
-              className="rounded-full border border-line bg-surface px-4 py-2 text-left hover:border-accent-text"
+              className="rounded-full border border-accent/50 bg-accent/5 px-4 py-2 text-left shadow-sm hover:border-accent-text hover:bg-accent/10"
             >
-              <span className="block text-sm font-medium">{sample.label}</span>
+              <span className="block text-sm font-semibold">{sample.label}</span>
               <span className="mt-0.5 block text-xs text-muted">
                 {sample.id === 'clean'
                   ? 'See what a clean letter looks like — no flags.'
@@ -368,9 +450,9 @@ export default function Analyse() {
         <div className="mt-6 rounded-lg border border-line bg-surface p-5">
           <p className="font-medium">Nothing was sent anywhere.</p>
           <p className="mt-1 text-sm text-ink-soft">
-            You declined the cloud, and on-device AI is not available on this browser — so the
-            letter stayed on your device. Load a sample letter to see how OfferLens works, or
-            paste the letter again on a Chrome desktop with on-device AI ready.
+            {availability === 'available' || availability === 'downloadable' || availability === 'downloading'
+              ? 'You declined the cloud — the letter stayed on your device. Press Analyse to run it on this device instead.'
+              : 'You declined the cloud, and on-device AI is not available on this browser — so the letter stayed on your device. Load a sample letter to see how OfferLens works, or paste the letter again on a Chrome desktop with on-device AI ready.'}
           </p>
         </div>
       )}
@@ -428,6 +510,7 @@ export default function Analyse() {
 
       {stage === 'results' && result && decision && availability && (
         <motion.div
+          ref={resultsRef}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
