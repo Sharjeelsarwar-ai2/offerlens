@@ -26,6 +26,42 @@ const AVAILABILITY_LABEL: Record<NanoAvailability, string> = {
 };
 
 /**
+ * The routing receipt as one compact strip (28 Nov 2026): the
+ * where + why in a single line of chips, not a definition table —
+ * the same facts, less vertical space, used by both the progressive
+ * sheet and the final result.
+ */
+function RoutingReceipt({
+  availability,
+  ranWhere,
+  reason,
+}: {
+  availability: NanoAvailability;
+  ranWhere: 'on-device' | 'cloud';
+  reason: string;
+}) {
+  return (
+    <div className="rounded-lg border border-line bg-surface px-4 py-3">
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Routing receipt
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+        <span>
+          <span className="text-muted">On-device AI: </span>
+          {AVAILABILITY_LABEL[availability]}
+        </span>
+        <span aria-hidden="true" className="text-muted">·</span>
+        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
+          {ranWhere === 'on-device' ? 'On device' : 'Cloud'}
+        </span>
+        <span aria-hidden="true" className="text-muted">·</span>
+        <span className="text-ink-soft">{reason}</span>
+      </p>
+    </div>
+  );
+}
+
+/**
  * The workspace, restructured (28 Nov 2026, professional redesign;
  * reordered 28 Nov 2026 on Hasnain's feedback): compact header with
  * one line of intro → the composer (big input, pill Analyse inside
@@ -74,6 +110,9 @@ export default function Analyse() {
 
   const empty = letter.trim().length === 0;
   const overLimit = letter.length > ON_DEVICE_CHAR_LIMIT;
+  // Printing a finished analysis yields just the result: the
+  // composer, the stepper and Try one hide on paper.
+  const hideForPrint = stage === 'results' || extracted !== null ? 'no-print' : '';
 
   // The "Use cloud instead" choice: shown only when a run would be
   // local-only (Nano available) and there is a letter to run. It
@@ -346,7 +385,7 @@ export default function Analyse() {
       {/* Composer — the letter work, first. A big input with the
           pill Analyse button inside it; upload lives in the
           composer's toolbar, not below the fold. */}
-      <div className="mt-5 rounded-lg border border-line bg-surface focus-within:border-accent-text">
+      <div className={`mt-5 rounded-lg border border-line bg-surface focus-within:border-accent-text ${hideForPrint}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2.5">
           <label htmlFor="letter" className="flex items-center gap-2 text-sm font-medium">
             <FileText size={16} aria-hidden="true" />
@@ -436,7 +475,7 @@ export default function Analyse() {
         </p>
       )}
       {stage === 'running' && runMode && (
-        <p className="mt-2 text-sm text-muted">
+        <p className={`mt-2 text-sm text-muted ${hideForPrint}`}>
           {progressHint(runMode === 'only_on_device' ? 'ON_DEVICE' : 'IN_CLOUD', extracted !== null)}{' '}
           Watch the agents work in the rail on the right.
         </p>
@@ -446,17 +485,17 @@ export default function Analyse() {
           without running anything. Below the composer now (28 Nov
           2026, Hasnain's feedback): the letter-checking part comes
           first, the pipeline sits in its place. */}
-      <div className="mt-5">
+      <div className={`mt-5 ${hideForPrint}`}>
         <PipelineStepper />
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+      <p className={`mt-2 flex items-center gap-1.5 text-xs text-muted ${hideForPrint}`}>
         <Lock size={13} aria-hidden="true" />
         Your letter stays on this device unless you ask for the cloud deep-dive. Not legal
         advice — and never invents a clause.
       </p>
 
       {/* Try one — compact, two across, under the composer. */}
-      <div className="mt-5">
+      <div className={`mt-5 ${hideForPrint}`}>
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
           Try one
         </p>
@@ -480,7 +519,7 @@ export default function Analyse() {
       </div>
 
       {empty && stage === 'input' && (
-        <p className="mt-4 text-sm text-muted">Paste a letter, upload a file, or load a sample, to begin.</p>
+        <p className={`mt-4 text-sm text-muted ${hideForPrint}`}>Paste a letter, upload a file, or load a sample, to begin.</p>
       )}
 
       {stage === 'error' && error && (
@@ -565,35 +604,17 @@ export default function Analyse() {
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="mt-8"
         >
-          <div className="rounded-lg border border-line bg-surface p-5">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-              Routing receipt
+          <RoutingReceipt
+            availability={availability}
+            ranWhere={extracted.inferenceSource === 'ON_DEVICE' ? 'on-device' : 'cloud'}
+            reason={decision.reason}
+          />
+          {extracted.partial && (
+            <p className="mt-3 text-sm text-ink-soft">
+              Part of the letter did not parse — the sheet below is partial; verification will
+              still check what was pulled.
             </p>
-            <dl className="mt-3 space-y-2 text-sm">
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
-                <dd>{AVAILABILITY_LABEL[availability]}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">Where it ran</dt>
-                <dd>
-                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
-                    {extracted.inferenceSource === 'ON_DEVICE' ? 'On device' : 'Cloud'}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">Why</dt>
-                <dd className="text-ink-soft">{decision.reason}</dd>
-              </div>
-            </dl>
-            {extracted.partial && (
-              <p className="mt-3 text-sm text-ink-soft">
-                Part of the letter did not parse — the sheet below is partial; verification will
-                still check what was pulled.
-              </p>
-            )}
-          </div>
+          )}
 
           <div className="mt-8">
             <ResultView
@@ -617,29 +638,11 @@ export default function Analyse() {
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="mt-8"
         >
-          <div className="rounded-lg border border-line bg-surface p-5">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-              Routing receipt
-            </p>
-            <dl className="mt-3 space-y-2 text-sm">
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
-                <dd>{AVAILABILITY_LABEL[availability]}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">Where it ran</dt>
-                <dd>
-                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
-                    {result.inferenceSource === 'ON_DEVICE' ? 'On device' : 'Cloud'}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-40 shrink-0 text-muted">Why</dt>
-                <dd className="text-ink-soft">{decision.reason}</dd>
-              </div>
-            </dl>
-          </div>
+          <RoutingReceipt
+            availability={availability}
+            ranWhere={result.inferenceSource === 'ON_DEVICE' ? 'on-device' : 'cloud'}
+            reason={decision.reason}
+          />
 
           <div className="mt-8">
             <ResultView

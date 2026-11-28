@@ -1,19 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { computeAnalytics, listAnalyses, EMPTY_ANALYTICS, type RiskAnalytics, type SavedAnalysis } from '../db/analyses';
+import AnalysisRow from '../ui/AnalysisRow';
+import { Kicker } from '../ui/Report';
 
 /**
- * Step 13 — Personal Dashboard. Quick access first ("New analysis"),
- * then the six analytics counts over the user's own saved rows, then
- * the latest 5 saved rows. A user with nothing saved sees zeros and
- * the empty-state prompt, never sample numbers.
+ * Step 13 — Personal Dashboard, redesigned as a report (28 Nov
+ * 2026). No stat-card grid: one elegant summary strip carries the
+ * real numbers across the user's own saved rows, and the recent
+ * analyses read as report rows. A user with nothing saved sees a
+ * designed, honest empty state — never a wall of zeros.
+ *
+ * `initialRows` is a seam for screenshots and tests: when given,
+ * the page renders those rows instead of fetching. Production use
+ * passes nothing and the page fetches as before.
  */
-export default function Dashboard() {
-  const [rows, setRows] = useState<SavedAnalysis[] | null>(null);
+export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis[] | null }) {
+  const [rows, setRows] = useState<SavedAnalysis[] | null>(initialRows ?? null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialRows !== undefined) return;
     let cancelled = false;
     listAnalyses(100)
       .then((loaded) => {
@@ -25,27 +33,26 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialRows]);
 
   const analytics: RiskAnalytics = rows ? computeAnalytics(rows) : EMPTY_ANALYTICS;
-  const tiles = [
-    { label: 'Total offers analysed', value: analytics.totalOffers },
-    { label: 'High-risk flags', value: analytics.highRiskFlags },
-    { label: 'Medium-risk flags', value: analytics.mediumRiskFlags },
-    { label: 'Salary missing', value: analytics.salaryMissing },
-    { label: 'Unpaid internships', value: analytics.unpaidInternships },
-    { label: 'Certificate missing', value: analytics.certificateMissing },
-  ];
   const recent = rows ? rows.slice(0, 5) : [];
+  const summaryStats = [
+    { label: 'high-risk flags', value: analytics.highRiskFlags },
+    { label: 'medium-risk flags', value: analytics.mediumRiskFlags },
+    { label: 'salary missing', value: analytics.salaryMissing },
+    { label: 'unpaid internships', value: analytics.unpaidInternships },
+    { label: 'certificate missing', value: analytics.certificateMissing },
+  ];
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-            Your saved analyses
-          </p>
-          <h1 className="mt-1 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">Your dashboard</h1>
+          <Kicker>Your saved analyses</Kicker>
+          <h1 className="mt-1 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+            Your offers at a glance
+          </h1>
         </div>
         <Link
           to="/"
@@ -63,67 +70,79 @@ export default function Dashboard() {
         </div>
       )}
 
-      <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-        Risk summary — across your saved analyses
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-lg border border-line bg-surface p-4">
-            <p className="font-display text-4xl font-bold tracking-tight">{rows === null ? '—' : tile.value}</p>
-            <p className="mt-1 text-sm text-muted">{tile.label}</p>
-          </div>
-        ))}
-      </div>
+      {rows === null && !error && <p className="mt-8 text-muted">Loading your dashboard…</p>}
 
-      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-        Recent analyses
-      </p>
-      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Latest first</h2>
-      {rows === null && !error && <p className="mt-3 text-muted">Loading…</p>}
       {rows !== null && rows.length === 0 && (
-        <div className="mt-3 rounded-lg border border-line bg-surface p-6 text-center">
-          <p className="text-ink-soft">No saved analyses yet — run your first analysis.</p>
-          <Link
-            to="/"
-            className="mt-3 inline-block rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover"
-          >
-            Analyse a letter
-          </Link>
+        <div className="mt-8 rounded-xl border border-line bg-surface p-8 text-center shadow-sm sm:p-10">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-text">
+            <FileText size={22} aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-display text-2xl font-bold tracking-tight">No analyses saved yet</h2>
+          <p className="mx-auto mt-2 max-w-md leading-relaxed text-ink-soft">
+            Your dashboard fills up as you save analyses. Paste your first letter and OfferLens
+            will pull the facts and flag what to ask HR — the summary and the list live here after
+            that.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              to="/"
+              className="rounded-full bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover"
+            >
+              Analyse a letter
+            </Link>
+            <Link
+              to="/?sample=clean"
+              className="rounded-full border border-line bg-surface px-4 py-2.5 font-medium hover:border-accent-text"
+            >
+              Try a sample letter
+            </Link>
+          </div>
         </div>
       )}
-      {recent.length > 0 && (
-        <ul className="mt-3 space-y-3">
-          {recent.map((row) => {
-            const high = row.flags.filter((f) => f.severity === 'high').length;
-            const medium = row.flags.filter((f) => f.severity === 'medium').length;
-            const date = new Date(row.created_at).toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            });
-            return (
-              <li key={row.id} className="rounded-lg border border-line bg-surface">
-                <Link to={`/history/${row.id}`} className="block p-4 hover:bg-bg">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="font-medium">
-                      {row.company ?? 'Not stated'}
-                      {row.role_title ? ` — ${row.role_title}` : ''}
-                    </p>
-                    <p className="text-sm text-muted">{date}</p>
-                  </div>
-                  <p className="mt-1 text-sm text-muted">
-                    {high} check first · {medium} worth asking
-                  </p>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {rows !== null && rows.length > 5 && (
-        <Link to="/history" className="mt-4 inline-block text-sm text-accent-text underline underline-offset-2">
-          View all
-        </Link>
+
+      {rows !== null && rows.length > 0 && (
+        <>
+          {/* One summary strip — the real numbers, in one line, not six boxes. */}
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-5 py-4 shadow-sm">
+            <p className="flex items-baseline gap-2">
+              <span className="font-display text-4xl leading-none font-bold tracking-tight">
+                {analytics.totalOffers}
+              </span>
+              <span className="text-sm text-muted">
+                {analytics.totalOffers === 1 ? 'offer saved' : 'offers saved'}
+              </span>
+            </p>
+            <span className="hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {summaryStats.map((stat) => (
+                <li key={stat.label} className="flex items-baseline gap-1.5 text-sm">
+                  <span className="font-display text-xl leading-none font-bold tracking-tight">
+                    {stat.value}
+                  </span>
+                  <span className="text-muted">{stat.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-10">
+            <Kicker>Recent analyses</Kicker>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Latest first</h2>
+            <ul className="mt-3 space-y-2.5">
+              {recent.map((row) => (
+                <AnalysisRow key={row.id} row={row} />
+              ))}
+            </ul>
+            {rows.length > 5 && (
+              <Link
+                to="/history"
+                className="mt-4 inline-block text-sm text-accent-text underline underline-offset-2"
+              >
+                View all {rows.length} analyses
+              </Link>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

@@ -58,7 +58,7 @@ export default function Login() {
   }
 
   return (
-    <AuthCard title="Log in" intro="Your saved analyses are yours alone — sign in to see them.">
+    <AuthCard title="Log in" intro="Your saved analyses are yours alone — sign in to see them." kicker="Your account">
       <div className="space-y-4">
         {!configured && (
           <AuthNotice>

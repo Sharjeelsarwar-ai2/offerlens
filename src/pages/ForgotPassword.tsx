@@ -22,7 +22,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthCard title="Forgot password" intro="Enter the email you signed up with.">
+    <AuthCard title="Forgot password" intro="Enter the email you signed up with." kicker="Your account">
       {!sent ? (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {!configured && (

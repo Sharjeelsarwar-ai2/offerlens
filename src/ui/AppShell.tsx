@@ -422,7 +422,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           motion: no animation at all (motion-reduce). */}
       <aside
         aria-label={folded ? 'Sidebar, collapsed' : 'Sidebar'}
-        className="relative hidden border-r border-line bg-surface transition-[width,background-color,border-color] duration-300 ease-in-out motion-reduce:transition-none lg:block lg:h-screen lg:overflow-hidden"
+        className="no-print relative hidden border-r border-line bg-surface transition-[width,background-color,border-color] duration-300 ease-in-out motion-reduce:transition-none lg:block lg:h-screen lg:overflow-hidden"
         style={{
           width: folded ? 64 : 240,
           backgroundColor: folded ? 'transparent' : undefined,
@@ -451,7 +451,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Left sidebar — mobile drawer. */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="no-print fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button
             type="button"
             aria-label="Close menu"
@@ -466,7 +466,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Center workspace — dotted paper background (see .app-workspace-bg). */}
       <div className="app-workspace-bg flex min-w-0 flex-col lg:h-screen lg:overflow-y-auto">
-        <div className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
+        <div className="no-print sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
           <div className="mx-auto flex w-full max-w-4xl items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <button
               type="button"
@@ -509,7 +509,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 sm:px-6 lg:px-8">{children}</main>
 
-        <footer className="mx-auto w-full max-w-4xl px-4 pb-3 sm:px-6 lg:px-8">
+        <footer className="no-print mx-auto w-full max-w-4xl px-4 pb-3 sm:px-6 lg:px-8">
           <p className="text-xs leading-relaxed text-muted">
             Built for #BuildHybridAI 2026 — Web / Chrome track.
             <span aria-hidden="true"> · </span>
@@ -519,7 +519,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </p>
         </footer>
 
-        <div className="z-10 border-t border-line bg-bg/95 backdrop-blur lg:sticky lg:bottom-0">
+        <div className="no-print z-10 border-t border-line bg-bg/95 backdrop-blur lg:sticky lg:bottom-0">
           <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 font-mono text-[11px] text-muted sm:px-6 lg:px-8">
             <span className="flex items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
@@ -535,7 +535,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Right rail — agents, always visible. Stacks below the
           workspace on mobile. */}
-      <aside className="border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l lg:px-5">
+      <aside className="no-print border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l lg:px-5">
         <AgentRail />
       </aside>
     </div>

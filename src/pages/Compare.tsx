@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { GitCompareArrows, Loader2, Upload } from 'lucide-react';
+import { FileText, GitCompareArrows, Loader2, Upload } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, type NanoAvailability } from '../ai/router';
 import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
 import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
 import { AgentTrail, comparisonStep, type AgentEvent } from '../ai/activity';
 import AgentTrailPanel from '../ui/AgentTrail';
+import ComparisonReport from '../ui/ComparisonReport';
 import { compareOffers, explainRanking, type ComparisonResult } from '../agents/compare';
 
 /**
@@ -36,6 +37,9 @@ export default function Compare() {
   const fileInputRefB = useRef<HTMLInputElement>(null);
 
   const empty = offerA.trim().length === 0 || offerB.trim().length === 0;
+  // Printing a finished comparison yields just the report: the two
+  // input cards, the button and the live trails hide on paper.
+  const hideForPrint = stage === 'results' ? 'no-print' : '';
 
   /**
    * Upload for one side: the text is pulled out of the file on this
@@ -155,15 +159,6 @@ export default function Compare() {
     setExplaining(false);
   }
 
-  const verdict =
-    result === null
-      ? ''
-      : result.winner === 'tie'
-        ? 'No clear winner'
-        : result.winner === 'A'
-          ? 'Offer A ranks ahead'
-          : 'Offer B ranks ahead';
-
   return (
     <div>
       <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -177,20 +172,27 @@ export default function Compare() {
         computed in code; a model only words the explanation, and only if you ask.
       </p>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        <div>
-          <label htmlFor="offer-a" className="mb-2 block text-sm font-medium">
-            Offer A
-          </label>
+      {/* The two letters — each in its own card, header + box +
+          upload in one place, so the page reads as two documents
+          going in, not two bare textareas. */}
+      <div className={`mt-8 grid gap-6 sm:grid-cols-2 ${hideForPrint}`}>
+        <div className="rounded-lg border border-line bg-surface focus-within:border-accent-text">
+          <div className="flex items-center justify-between gap-2 px-4 pt-3">
+            <label htmlFor="offer-a" className="flex items-center gap-2 text-sm font-medium">
+              <FileText size={16} aria-hidden="true" />
+              Offer A
+            </label>
+            <span className="text-xs text-muted">{offerA.length.toLocaleString()} characters</span>
+          </div>
           <textarea
             id="offer-a"
             value={offerA}
             onChange={(e) => setOfferA(e.target.value)}
             rows={10}
             placeholder="Paste the first offer letter…"
-            className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
+            className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
           />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2.5">
             <input
               ref={fileInputRefA}
               type="file"
@@ -203,7 +205,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.a}
               onClick={() => fileInputRefA.current?.click()}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-accent-text disabled:opacity-50"
             >
               {uploadBusy.a ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -212,30 +214,34 @@ export default function Compare() {
               )}
               {uploadBusy.a ? 'Reading file…' : 'Upload a file'}
             </button>
-            <p className="text-sm text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
+            <p className="text-xs text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
           </div>
           {uploadInfo.a && (
-            <p className="mt-2 rounded-md border border-line bg-surface px-3 py-2 text-sm">{uploadInfo.a}</p>
+            <p className="mx-4 mb-3 rounded-md border border-line bg-bg px-3 py-2 text-sm">{uploadInfo.a}</p>
           )}
           {uploadError.a && (
-            <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
+            <p className="mx-4 mb-3 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
               {uploadError.a}
             </p>
           )}
         </div>
-        <div>
-          <label htmlFor="offer-b" className="mb-2 block text-sm font-medium">
-            Offer B
-          </label>
+        <div className="rounded-lg border border-line bg-surface focus-within:border-accent-text">
+          <div className="flex items-center justify-between gap-2 px-4 pt-3">
+            <label htmlFor="offer-b" className="flex items-center gap-2 text-sm font-medium">
+              <FileText size={16} aria-hidden="true" />
+              Offer B
+            </label>
+            <span className="text-xs text-muted">{offerB.length.toLocaleString()} characters</span>
+          </div>
           <textarea
             id="offer-b"
             value={offerB}
             onChange={(e) => setOfferB(e.target.value)}
             rows={10}
             placeholder="Paste the second offer letter…"
-            className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
+            className="mt-1 w-full resize-y border-0 bg-transparent px-4 py-2 text-base leading-relaxed placeholder:text-muted focus:outline-none"
           />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2.5">
             <input
               ref={fileInputRefB}
               type="file"
@@ -248,7 +254,7 @@ export default function Compare() {
               type="button"
               disabled={uploadBusy.b}
               onClick={() => fileInputRefB.current?.click()}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-accent-text disabled:opacity-50"
             >
               {uploadBusy.b ? (
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -257,20 +263,20 @@ export default function Compare() {
               )}
               {uploadBusy.b ? 'Reading file…' : 'Upload a file'}
             </button>
-            <p className="text-sm text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
+            <p className="text-xs text-muted">{ACCEPT_LABEL} — pulled out on this device.</p>
           </div>
           {uploadInfo.b && (
-            <p className="mt-2 rounded-md border border-line bg-surface px-3 py-2 text-sm">{uploadInfo.b}</p>
+            <p className="mx-4 mb-3 rounded-md border border-line bg-bg px-3 py-2 text-sm">{uploadInfo.b}</p>
           )}
           {uploadError.b && (
-            <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
+            <p className="mx-4 mb-3 rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm text-ink-soft">
               {uploadError.b}
             </p>
           )}
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className={`mt-6 ${hideForPrint}`}>
         <button
           type="button"
           onClick={() => void handleCompare()}
@@ -296,7 +302,7 @@ export default function Compare() {
       </div>
 
       {(stage === 'running' || stage === 'results') && (eventsA.length > 0 || eventsB.length > 0) && (
-        <div className="mt-8 space-y-4">
+        <div className={`mt-8 space-y-4 ${hideForPrint}`}>
           {eventsA.length > 0 && <AgentTrailPanel events={eventsA} compact />}
           {eventsB.length > 0 && <AgentTrailPanel events={eventsB} compact />}
         </div>
@@ -346,38 +352,15 @@ export default function Compare() {
       )}
 
       {stage === 'results' && result && analyses && (
-        <div className="mt-8">
-          <h2 className="font-display text-3xl font-bold tracking-tight">{verdict}</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-ink-soft">
-            {result.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
+        <div className="mt-10">
+          <ComparisonReport
+            result={result}
+            a={{ label: 'Offer A', facts: analyses.a.facts, flags: analyses.a.flags }}
+            b={{ label: 'Offer B', facts: analyses.b.facts, flags: analyses.b.flags }}
+          />
 
-          <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-            Side by side
-          </p>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full min-w-96 text-sm">
-              <thead>
-                <tr className="border-b border-line text-left">
-                  <th className="px-4 py-2.5 font-medium text-muted">Field</th>
-                  <th className="px-4 py-2.5 font-medium">Offer A</th>
-                  <th className="px-4 py-2.5 font-medium">Offer B</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.rows.map((row) => (
-                  <tr key={row.field} className="border-b border-line last:border-0">
-                    <td className="px-4 py-2 text-muted">{row.field}</td>
-                    <td className="px-4 py-2">{row.a}</td>
-                    <td className="px-4 py-2">{row.b}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
+          {/* The Comparison agent's plain-words explanation — optional,
+              below the report, never inside the ranking. */}
           <div className="mt-6">
             {explainEvents.length > 0 && (
               <div className="mb-4">
@@ -385,11 +368,11 @@ export default function Compare() {
               </div>
             )}
             {explanation ? (
-              <div className="rounded-md border border-line bg-bg p-4 text-sm">
+              <div className="rounded-lg border border-line bg-surface p-4 text-sm">
                 <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
                   Comparison agent — ranking explained
                 </p>
-                <p className="mt-2 whitespace-pre-line text-ink-soft">{explanation}</p>
+                <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-soft">{explanation}</p>
               </div>
             ) : (
               <button

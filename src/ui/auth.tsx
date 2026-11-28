@@ -2,12 +2,25 @@ import type { ReactNode } from 'react';
 
 /** Shared quiet-form parts for the Step 11 account screens. */
 
-export function AuthCard({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+export function AuthCard({
+  title,
+  intro,
+  kicker,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  kicker?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      {intro && <p className="mt-2 text-ink-soft">{intro}</p>}
-      <div className="mt-6 rounded-lg border border-line bg-surface p-6">{children}</div>
+      {kicker && (
+        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{kicker}</p>
+      )}
+      <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">{title}</h1>
+      {intro && <p className="mt-2 leading-relaxed text-ink-soft">{intro}</p>}
+      <div className="mt-6 rounded-xl border border-line bg-surface p-6 shadow-sm">{children}</div>
     </div>
   );
 }

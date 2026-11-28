@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Copy, Printer } from 'lucide-react';
 import { FIELD_NAMES, type ExtractedFacts, type FieldName, type FieldStatus } from '../ai/extract';
+import { formatValue } from './fieldValue';
 import { explainFlag } from '../agents/deepdive';
 import { deepDiveStep, AgentTrail } from '../ai/activity';
 import type { AgentEvent } from '../ai/activity';
@@ -57,13 +58,9 @@ const CHECKING_BADGE = {
   className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink',
 };
 
-export function formatValue(field: FieldName, value: unknown): string {
-  if (value === null || value === undefined) return 'Not specified';
-  if (field === 'pay_amount' && typeof value === 'number') return `Rs ${value.toLocaleString('en-US')}`;
-  if (field === 'hours_per_week' && typeof value === 'number') return `${value} hours`;
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  return String(value);
-}
+/** Re-exported so existing imports keep working; the formatter lives
+    in fieldValue.ts (pure, DOM-free) so node tests can use it too. */
+export { formatValue } from './fieldValue';
 
 export interface ResultViewProps {
   facts: ExtractedFacts;
@@ -149,12 +146,15 @@ export default function ResultView({
 
   const flagGroup = (title: string, group: RiskFlag[]) => {
     if (group.length === 0) return null;
+    // "Check first" (high) gets the amber spine so the eye finds the
+    // risk before the words; the other groups stay quiet.
+    const spine = title === 'Check first' ? 'border-l-4 border-l-amber' : 'border-l-4 border-l-line';
     return (
       <div className="mt-5">
         <h3 className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
         <ul className="mt-2 space-y-3">
           {group.map((flag) => (
-            <li key={flag.rule} className="rounded-lg border border-line bg-surface p-4">
+            <li key={flag.rule} className={`rounded-lg border border-line bg-surface p-4 ${spine}`}>
               <p className="font-medium">{flag.rule}</p>
               <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
                 {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
@@ -197,7 +197,14 @@ export default function ResultView({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      {/* The result opens as a document: kicker + serif title, then
+          the routing chips and the verification summary in one meta
+          block — the fact sheet follows underneath. */}
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        The fact sheet
+      </p>
+      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What the letter actually says</h2>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
           {ranWhere === 'on-device' ? 'On device' : 'Cloud'}
         </span>
@@ -230,13 +237,9 @@ export default function ResultView({
         )
       )}
 
-      {actions && <div className="mt-4">{actions}</div>}
+      {actions && <div className="no-print mt-4">{actions}</div>}
 
-      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-        The fact sheet
-      </p>
-      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What the letter actually says</h2>
-      <dl className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
+      <dl className="mt-5 divide-y divide-line rounded-lg border border-line bg-surface">
         {FIELD_NAMES.map((name) => {
           const field = facts[name];
           const badge = checking ? CHECKING_BADGE : STATUS_BADGE[field.status];
@@ -322,7 +325,7 @@ export default function ResultView({
               <li key={q} className="text-ink-soft">{q}</li>
             ))}
           </ol>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="no-print mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void copyQuestions()}

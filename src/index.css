@@ -148,3 +148,36 @@ body {
     animation: none;
   }
 }
+
+/* Print — the report is the deliverable. The shell chrome (sidebar,
+   top bar, footer, status line, agent rail) and every button row
+   hide, the dot-grid background goes, and the dark tokens flip back
+   to light paper so a dark-mode print does not come out ink-heavy.
+   Pages add `no-print` to their input areas when a result exists,
+   so printing a finished analysis or comparison yields just the
+   report. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .dark {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-ink: #0a1418;
+    --color-ink-soft: #243632;
+    --color-line: #d9e2e0;
+    --color-muted: #5a6b68;
+    --color-accent-text: #00695c;
+    --color-amber-ink: #7a5200;
+    --color-danger: #b3261e;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .app-workspace-bg {
+    background: none !important;
+  }
+  * {
+    box-shadow: none !important;
+  }
+}

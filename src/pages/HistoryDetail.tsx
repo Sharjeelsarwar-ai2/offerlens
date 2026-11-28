@@ -4,23 +4,29 @@ import { deleteAnalysis, getAnalysis, type SavedAnalysis } from '../db/analyses'
 import { deleteQaThread, loadQaThread, type QaMessage } from '../db/qa';
 import ResultView from '../ui/ResultView';
 import QaPanel from '../ui/QaPanel';
+import { flagLine, formatRowDate } from '../ui/AnalysisRow';
 
 /**
  * Step 12 — history detail. Re-renders the saved result in the Step 6
  * layout, with its date and On device / Cloud badge. Delete (with
  * confirm) here also deletes the saved Q&A. Below, the saved Q&A
  * thread (Step 16) with its own Delete thread button.
+ *
+ * 28 Nov 2026: the header is a report header — kicker, serif
+ * company + role, one meta line (date · where it ran · flag count).
+ * `initialRow` is a seam for screenshots and tests.
  */
-export default function HistoryDetail() {
+export default function HistoryDetail({ initialRow }: { initialRow?: SavedAnalysis | null }) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [row, setRow] = useState<SavedAnalysis | null | undefined>(undefined);
+  const [row, setRow] = useState<SavedAnalysis | null | undefined>(initialRow ?? undefined);
   const [thread, setThread] = useState<QaMessage[]>([]);
   const [threadVersion, setThreadVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (initialRow !== undefined) return;
     if (!id) return;
     let cancelled = false;
     getAnalysis(id)
@@ -40,7 +46,7 @@ export default function HistoryDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, initialRow]);
 
   async function handleDelete() {
     if (!id || deleting) return;
@@ -96,30 +102,40 @@ export default function HistoryDetail() {
     );
   }
 
-  const dateLabel = new Date(row.created_at).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const dateLabel = formatRowDate(row.created_at);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {row.company ?? 'Not stated'}
-          {row.role_title ? ` — ${row.role_title}` : ''}
-        </h1>
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Saved analysis
+      </p>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+            {row.company ?? 'Not stated'}
+            {row.role_title ? (
+              <span className="font-sans text-2xl font-medium text-ink-soft sm:text-3xl"> — {row.role_title}</span>
+            ) : null}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            {dateLabel}
+            {' · '}
+            {row.ran_where === 'cloud' ? 'Cloud' : 'On device'}
+            {' · '}
+            {flagLine(row)}
+          </p>
+        </div>
         <button
           type="button"
           disabled={deleting}
           onClick={() => void handleDelete()}
-          className="rounded-full border border-danger/40 px-3 py-2.5 text-sm text-danger hover:bg-danger/5 disabled:opacity-50"
+          className="shrink-0 rounded-full border border-danger/40 px-3 py-2.5 text-sm text-danger hover:bg-danger/5 disabled:opacity-50"
         >
           {deleting ? 'Deleting…' : 'Delete analysis'}
         </button>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-6">
         <ResultView
           facts={row.facts}
           flags={row.flags}

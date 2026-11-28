@@ -96,7 +96,7 @@ export default function Signup() {
   }
 
   return (
-    <AuthCard title="Sign up" intro="One account keeps your analyses, dashboard and Q&A threads yours alone.">
+    <AuthCard title="Sign up" intro="One account keeps your analyses, dashboard and Q&A threads yours alone." kicker="Your account">
       <div className="space-y-4">
         {!configured && (
           <AuthNotice>

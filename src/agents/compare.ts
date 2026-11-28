@@ -48,6 +48,8 @@ function readable(facts: ExtractedFacts, name: FieldName): unknown {
 function display(facts: ExtractedFacts, name: FieldName): string {
   const value = readable(facts, name);
   if (value === null || value === undefined) return 'Not stated';
+  if (name === 'pay_amount' && typeof value === 'number') return `Rs ${value.toLocaleString('en-US')}`;
+  if (name === 'hours_per_week' && typeof value === 'number') return `${value} hours`;
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
