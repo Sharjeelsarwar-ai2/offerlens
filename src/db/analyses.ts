@@ -11,8 +11,11 @@ import { getSupabaseClient, NotConfiguredError } from './client';
  * Saved facts are the verified sheet (Step 14): unverified values
  * are stored as null, so History / comparison / Q&A never resurrect
  * a removed fact; needs_review stores value null with candidates
- * preserved. RLS (appendix) guarantees a user only ever sees their
- * own rows.
+ * preserved. Ownership is enforced TWICE (29 Nov 2026): the RLS
+ * policies (appendix) AND an explicit `.eq('user_id', userId)` on
+ * every read/delete below, so a row can only ever be listed, opened
+ * or deleted by the account that saved it — even if RLS were ever
+ * misconfigured, the app itself never asks for another user's rows.
  */
 
 export interface SavedAnalysis {
@@ -113,9 +116,11 @@ export async function saveAnalysis(input: Omit<SavedAnalysis, 'id' | 'user_id' |
 
 export async function listAnalyses(limit = 50): Promise<SavedAnalysis[]> {
   const client = requireClient();
+  const userId = await requireUserId();
   const { data, error } = await client
     .from('analyses')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Could not load history: ${error.message}`);
@@ -124,7 +129,13 @@ export async function listAnalyses(limit = 50): Promise<SavedAnalysis[]> {
 
 export async function getAnalysis(id: string): Promise<SavedAnalysis | null> {
   const client = requireClient();
-  const { data, error } = await client.from('analyses').select('*').eq('id', id).maybeSingle();
+  const userId = await requireUserId();
+  const { data, error } = await client
+    .from('analyses')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
   if (error) throw new Error(`Could not load this analysis: ${error.message}`);
   if (!data) return null;
   return rowToSavedAnalysis(data as Record<string, unknown>);
@@ -132,7 +143,8 @@ export async function getAnalysis(id: string): Promise<SavedAnalysis | null> {
 
 export async function deleteAnalysis(id: string): Promise<void> {
   const client = requireClient();
-  const { error } = await client.from('analyses').delete().eq('id', id);
+  const userId = await requireUserId();
+  const { error } = await client.from('analyses').delete().eq('id', id).eq('user_id', userId);
   if (error) throw new Error(`Could not delete this analysis: ${error.message}`);
 }
 

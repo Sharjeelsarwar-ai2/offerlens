@@ -6,6 +6,11 @@ import { getSupabaseClient, NotConfiguredError } from './client';
  * answer, analysis_id — never the raw letter. Deleting an analysis
  * cascade-deletes its chats; Delete thread deletes that analysis's
  * rows; load oldest first.
+ *
+ * Ownership is enforced twice (29 Nov 2026), as in db/analyses.ts:
+ * the RLS policies (appendix, including the composite-FK check that
+ * a message links only to an analysis of the same user) AND an
+ * explicit `.eq('user_id', userId)` on every read/delete below.
  */
 
 export interface QaMessage {
@@ -44,10 +49,12 @@ export async function saveQaMessage(analysisId: string, question: string, answer
 
 export async function loadQaThread(analysisId: string): Promise<QaMessage[]> {
   const client = requireClient();
+  const userId = await requireUserId();
   const { data, error } = await client
     .from('qa_messages')
     .select('*')
     .eq('analysis_id', analysisId)
+    .eq('user_id', userId)
     .order('created_at', { ascending: true });
   if (error) throw new Error(`Could not load this Q&A thread: ${error.message}`);
   return (data as QaMessage[]) ?? [];
@@ -55,6 +62,11 @@ export async function loadQaThread(analysisId: string): Promise<QaMessage[]> {
 
 export async function deleteQaThread(analysisId: string): Promise<void> {
   const client = requireClient();
-  const { error } = await client.from('qa_messages').delete().eq('analysis_id', analysisId);
+  const userId = await requireUserId();
+  const { error } = await client
+    .from('qa_messages')
+    .delete()
+    .eq('analysis_id', analysisId)
+    .eq('user_id', userId);
   if (error) throw new Error(`Could not delete this Q&A thread: ${error.message}`);
 }
