@@ -54,9 +54,12 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
     { singular: 'certificate missing', plural: 'certificate missing', value: analytics.certificateMissing, numeral: '', bar: 'bg-ink' },
   ];
   // Bar heights are proportional to the tallest count (the 4-flag
-  // bar is full height, a 1-count bar a quarter of it). A zero
+  // bar is full height, a 1-count bar a quarter of it), computed
+  // in px so the numeral can sit directly on its own bar. A zero
   // count gets a 2px hairline stub so the baseline still reads.
   const maxChartValue = Math.max(...chartStats.map((stat) => stat.value), 1);
+  const barHeightPx = (value: number) =>
+    value === 0 ? 2 : Math.max(6, Math.round((value / maxChartValue) * 64));
 
   return (
     <div>
@@ -116,9 +119,10 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
       {rows !== null && rows.length > 0 && (
         <>
           {/* "Analysis overview" — the real numbers as a bar chart:
-              a large serif numeral above each bar, the bar height
-              proportional to its count, a small uppercase label
-              below. Same data and labels as the strip it replaces. */}
+              each numeral rides its own bar's top (the "4" sits
+              high, the "1"s sit low, just above their short bars),
+              a small uppercase label below. Same data and labels
+              as the strip it replaces. */}
           <section
             aria-label="Analysis overview"
             className="mt-8 rounded-xl border border-line bg-surface-raised px-4 py-5 shadow-lift sm:px-6 sm:py-6"
@@ -127,18 +131,19 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
             <ul className="mt-5 flex items-stretch gap-1">
               {chartStats.map((stat) => (
                 <li key={stat.singular} className="flex min-w-0 flex-1 flex-col items-center">
-                  <span
-                    className={`font-display text-xl leading-none font-bold tracking-tight sm:text-2xl ${stat.numeral}`}
-                  >
-                    {stat.value}
-                  </span>
-                  <span className="mt-2 flex h-16 w-full items-end justify-center" aria-hidden="true">
+                  {/* Numeral + bar are one bottom-aligned group in a
+                      fixed-height area, so the numeral's height
+                      follows its bar's top. */}
+                  <span className="flex h-24 w-full flex-col items-center justify-end">
                     <span
-                      className={`w-7 rounded-t-sm sm:w-12 ${stat.value === 0 ? 'bg-line' : stat.bar}`}
-                      style={{
-                        height: `${(stat.value / maxChartValue) * 100}%`,
-                        minHeight: stat.value > 0 ? 6 : 2,
-                      }}
+                      className={`font-display text-xl leading-none font-bold tracking-tight sm:text-2xl ${stat.numeral}`}
+                    >
+                      {stat.value}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`mt-2 block w-7 rounded-t-sm sm:w-12 ${stat.value === 0 ? 'bg-line' : stat.bar}`}
+                      style={{ height: `${barHeightPx(stat.value)}px` }}
                     />
                   </span>
                   <span className="mt-2 text-center font-mono text-[8px] leading-snug font-semibold tracking-[0.02em] text-muted uppercase sm:text-[10px]">
