@@ -13,15 +13,33 @@ import { checkField } from '../src/ai/evidence';
 import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/analyses';
 import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
+import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep } from '../src/ai/activity';
+import { extractTextFromFile, getFileKind, MAX_FILE_BYTES } from '../src/ai/upload';
 import type { RiskFlag } from '../src/core/rubric';
 
 let passed = 0;
 let failed = 0;
-function test(name: string, fn: () => void): void {
+const pending: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>): void {
   try {
-    fn();
-    passed += 1;
-    console.log(`  ok  ${name}`);
+    const result = fn();
+    if (result && typeof (result as Promise<void>).then === 'function') {
+      pending.push(
+        (result as Promise<void>).then(
+          () => {
+            passed += 1;
+            console.log(`  ok  ${name}`);
+          },
+          (e: unknown) => {
+            failed += 1;
+            console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : String(e)}`);
+          },
+        ),
+      );
+    } else {
+      passed += 1;
+      console.log(`  ok  ${name}`);
+    }
   } catch (e) {
     failed += 1;
     console.log(`FAIL  ${name}: ${e instanceof Error ? e.message : String(e)}`);
@@ -463,5 +481,150 @@ test('a null field answers "not in the letter", not a guess', () => {
   eq(a.notInLetter, true);
 });
 
+console.log('Agent activity — the trail only records steps that really run');
+test('pipeline plan: extractor, verifier, risk check — in that order', () => {
+  const plan = pipelineStepPlan('only_in_cloud');
+  eq(plan.map((s) => s.id).join(','), 'extractor,verifier,risk');
+});
+test('pipeline plan: the risk check is never labelled as an agent', () => {
+  const plan = pipelineStepPlan('only_on_device');
+  const risk = plan[2];
+  eq(risk.kind, 'check');
+  ok(risk.name.includes('no AI'), 'risk step name says no AI');
+  ok(plan.filter((s) => s.kind === 'agent').length === 2, 'only extractor + verifier are agents');
+});
+test('pipeline plan: extractor name follows where it runs', () => {
+  eq(pipelineStepPlan('only_on_device')[0].name, 'Extractor · On device');
+  eq(pipelineStepPlan('only_in_cloud')[0].name, 'Extractor · Cloud');
+});
+test('pipeline plan: Compare labels carry the offer side', () => {
+  const plan = pipelineStepPlan('only_in_cloud', { label: 'Offer A', key: 'a' });
+  ok(plan[0].name.includes('Offer A'), 'extractor carries the label');
+  eq(plan[0].id, 'extractor-a');
+  eq(plan[2].id, 'risk-a');
+});
+test('agent steps are agents; lookup and risk are checks', () => {
+  eq(comparisonStep().kind, 'agent');
+  eq(qaAgentStep().kind, 'agent');
+  eq(deepDiveStep().kind, 'agent');
+  eq(qaLookupStep().kind, 'check');
+  ok(qaLookupStep().name.includes('no AI'), 'lookup name says no AI');
+});
+test('trail: a step reports working then done, in order', () => {
+  let clock = 1000;
+  const trail = new AgentTrail(() => clock);
+  const [extractor, verifier, risk] = pipelineStepPlan('only_in_cloud');
+  trail.queue(extractor);
+  trail.queue(verifier);
+  trail.queue(risk);
+  eq(trail.snapshot().map((e) => e.status).join(','), 'queued,queued,queued');
+  clock = 1500;
+  trail.start('extractor', 'Reading the letter…');
+  let snap = trail.snapshot();
+  eq(snap[0].status, 'working');
+  eq(snap[0].activity, 'Reading the letter…');
+  eq(snap[0].startedAt, 1500);
+  clock = 2300;
+  trail.update('extractor', 'Reading chunk 2 of 3…');
+  eq(trail.snapshot()[0].activity, 'Reading chunk 2 of 3…');
+  trail.finish('extractor', '17 fields pulled · 1 chunk · 0.8s');
+  snap = trail.snapshot();
+  eq(snap[0].status, 'done');
+  eq(snap[0].finishedAt, 2300);
+  eq(snap[0].result, '17 fields pulled · 1 chunk · 0.8s');
+  eq(snap[1].status, 'queued');
+});
+test('trail: failing a step records failed with the message', () => {
+  const trail = new AgentTrail(() => 5000);
+  const [extractor] = pipelineStepPlan('only_in_cloud');
+  trail.queue(extractor);
+  trail.start('extractor', 'Reading the letter…');
+  trail.fail('extractor', 'Extraction failed on chunk 1: model error');
+  const snap = trail.snapshot();
+  eq(snap[0].status, 'failed');
+  eq(snap[0].result, 'Extraction failed on chunk 1: model error');
+  ok(snap[0].finishedAt !== null, 'failed step has a finish time');
+});
+test('trail: failWorking fails only the working steps', () => {
+  const trail = new AgentTrail(() => 7000);
+  const [extractor, verifier, risk] = pipelineStepPlan('only_in_cloud');
+  trail.queue(extractor);
+  trail.queue(verifier);
+  trail.queue(risk);
+  trail.start('extractor', 'Reading…');
+  trail.finish('extractor', '17 fields pulled');
+  trail.start('verifier', 'Checking…');
+  trail.failWorking('Something went wrong');
+  const snap = trail.snapshot();
+  eq(snap[0].status, 'done');
+  eq(snap[1].status, 'failed');
+  eq(snap[2].status, 'queued');
+});
+test('trail: snapshots are copies — later mutations do not rewrite history', () => {
+  const trail = new AgentTrail(() => 9000);
+  const [extractor] = pipelineStepPlan('only_in_cloud');
+  trail.queue(extractor);
+  const before = trail.snapshot();
+  trail.start('extractor', 'Reading…');
+  eq(before[0].status, 'queued');
+  eq(trail.snapshot()[0].status, 'working');
+});
+
+console.log('File upload — text is read on the device, never sent (PDF/DOCX parsing is browser-checked)');
+test('getFileKind recognises .pdf, .docx, .txt — case-insensitive', () => {
+  eq(getFileKind('letter.pdf'), 'pdf');
+  eq(getFileKind('LETTER.PDF'), 'pdf');
+  eq(getFileKind('offer.docx'), 'docx');
+  eq(getFileKind('notes.txt'), 'txt');
+});
+test('getFileKind rejects .doc, images and extension-less names', () => {
+  eq(getFileKind('letter.doc'), null);
+  eq(getFileKind('scan.png'), null);
+  eq(getFileKind('letter'), null);
+});
+test('txt file: text is returned trimmed, with file name and kind', async () => {
+  const file = new File(['  Dear Intern,\n\nYou are offered Rs 50,000 per month.  '], 'offer.txt', { type: 'text/plain' });
+  const out = await extractTextFromFile(file);
+  eq(out.kind, 'txt');
+  eq(out.fileName, 'offer.txt');
+  ok(out.text.startsWith('Dear Intern,'), 'leading whitespace trimmed');
+  ok(out.text.includes('Rs 50,000'), 'content kept');
+});
+test('txt file: CRLF and runaway blank lines are normalised', async () => {
+  const file = new File(['Line one.\r\n\r\n\r\n\r\nLine two.'], 'offer.txt', { type: 'text/plain' });
+  const out = await extractTextFromFile(file);
+  eq(out.text, 'Line one.\n\nLine two.');
+});
+test('txt file with no readable text throws the plain-language error', async () => {
+  const file = new File(['   \n\n  '], 'empty.txt', { type: 'text/plain' });
+  try {
+    await extractTextFromFile(file);
+    throw new Error('should have thrown');
+  } catch (e) {
+    ok((e as Error).message.includes('No readable text found'), 'empty-file error');
+    ok((e as Error).message.includes('image OCR'), 'error names the OCR limit');
+  }
+});
+test('unsupported type throws before anything is read', async () => {
+  const file = new File(['x'], 'letter.doc', { type: 'application/msword' });
+  try {
+    await extractTextFromFile(file);
+    throw new Error('should have thrown');
+  } catch (e) {
+    ok((e as Error).message.includes('not supported yet'), 'unsupported-type error');
+    ok((e as Error).message.includes('.pdf'), 'error lists the supported types');
+  }
+});
+test('oversize file throws before anything is read', async () => {
+  const fake = { name: 'big.pdf', size: MAX_FILE_BYTES + 1, arrayBuffer: async () => new ArrayBuffer(0) } as unknown as File;
+  try {
+    await extractTextFromFile(fake);
+    throw new Error('should have thrown');
+  } catch (e) {
+    ok((e as Error).message.includes('10 MB'), 'oversize error names the limit');
+  }
+});
+
+await Promise.all(pending);
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

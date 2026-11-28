@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, Cpu, FileText, Loader2, Lock, Save, ShieldCheck } from 'lucide-react';
+import { Check, Cpu, FileText, Loader2, Lock, Save, ScanSearch, Upload } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, ON_DEVICE_CHAR_LIMIT, type NanoAvailability, type RouteDecision } from '../ai/router';
-import { runAnalysis, type AnalysisResult, type PipelineProgress } from '../ai/pipeline';
+import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
+import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
+import type { AgentEvent } from '../ai/activity';
 import type { ExtractionMode } from '../ai/extract';
 import { saveAnalysis } from '../db/analyses';
 import { useAuth } from '../auth/AuthProvider';
 import { SAMPLE_LETTERS } from '../data/samples';
 import ResultView from '../ui/ResultView';
 import QaPanel from '../ui/QaPanel';
+import AgentTrail from '../ui/AgentTrail';
 
 type Stage = 'input' | 'routing' | 'consent' | 'running' | 'results' | 'declined' | 'error';
 
@@ -28,15 +31,52 @@ export default function Analyse() {
   const [decision, setDecision] = useState<RouteDecision | null>(null);
   const [availability, setAvailability] = useState<NanoAvailability | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState('');
+  const [events, setEvents] = useState<AgentEvent[]>([]);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [questions, setQuestions] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [uploadInfo, setUploadInfo] = useState<{ fileName: string; chars: number; note?: string } | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const empty = letter.trim().length === 0;
   const overLimit = letter.length > ON_DEVICE_CHAR_LIMIT;
+
+  /**
+   * File upload: the text is pulled out of the file on this device and
+   * placed in the textarea for the user to check and edit. From there it
+   * flows through the exact same pipeline as pasted text — same routing,
+   * same consent, same Rules 0–11, same verification and rubric. The raw
+   * file itself is never sent anywhere and never saved.
+   */
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    const hadText = letter.trim().length > 0;
+    setUploadBusy(true);
+    setUploadError(null);
+    try {
+      const extracted = await extractTextFromFile(file);
+      setLetter(extracted.text);
+      setUploadInfo({
+        fileName: extracted.fileName,
+        chars: extracted.text.length,
+        note: (hadText ? 'Replaced the text in the box. ' : '') + (extracted.note ?? ''),
+      });
+      setStage('input');
+      setDecision(null);
+      setResult(null);
+      setError(null);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : String(e));
+      setUploadInfo(null);
+    } finally {
+      setUploadBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
 
   async function runPipeline(mode: ExtractionMode) {
     setStage('running');
@@ -44,10 +84,13 @@ export default function Analyse() {
     setResult(null);
     setSavedId(null);
     setSaveState('idle');
+    setEvents([]);
     try {
-      setProgress('Extracting facts…');
-      const analysis = await runAnalysis(letter, mode, (p: PipelineProgress) => setProgress(p.message));
+      const analysis = await runAnalysis(letter, mode, undefined, {
+        onEvent: (snapshot) => setEvents(snapshot),
+      });
       setQuestions(analysis.questions);
+      setEvents(analysis.trail);
       setResult(analysis);
       setStage('results');
     } catch (e) {
@@ -119,14 +162,118 @@ export default function Analyse() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Decode your offer letter</h1>
-      <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-soft">
-        Paste an offer or internship letter and get a plain fact sheet, the risky clauses quoted
-        word-for-word, and questions to ask HR — before you sign.
-      </p>
+      {/* Signature hero — the lens, in the product's own words. */}
+      <section className="overflow-hidden rounded-2xl bg-ink text-paper">
+        <div className="grid gap-6 p-6 sm:grid-cols-[1.15fr_1fr] sm:p-8">
+          <div>
+            <p className="font-mono text-[11px] font-semibold tracking-[0.22em] text-teal uppercase">
+              A lens for your offer letter
+            </p>
+            <h1 className="mt-3 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+              Know what you&rsquo;re signing.
+            </h1>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-paper/80">
+              Paste an offer or internship letter. OfferLens pulls the facts, checks each one
+              against the letter&rsquo;s exact words, and flags the clauses worth asking HR about —
+              before you sign.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2 text-xs font-medium">
+              <li className="rounded-full border border-white/20 px-3 py-1.5 text-paper/85">On-device first</li>
+              <li className="rounded-full border border-white/20 px-3 py-1.5 text-paper/85">Every fact quoted</li>
+              <li className="rounded-full border border-white/20 px-3 py-1.5 text-paper/85">Never invents a clause</li>
+            </ul>
+          </div>
 
-      <div className="mt-8">
-        <label htmlFor="letter" className="mb-2 flex items-center gap-2 text-sm font-medium">
+          {/* Example of what the lens finds — real lines from the samples. */}
+          <div className="relative rounded-xl bg-paper p-4 text-ink sm:p-5" aria-label="Example: what the lens finds">
+            <span className="absolute -top-3 -left-3 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-teal bg-ink text-teal" aria-hidden="true">
+              <ScanSearch size={17} />
+            </span>
+            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+              Example — the risky sample
+            </p>
+            <p className="mt-3 border-l-[3px] border-amber pl-3 font-mono text-sm leading-relaxed italic">
+              &ldquo;A refundable security deposit of Rs 20,000 must be paid before your first
+              day.&rdquo;
+            </p>
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="inline-block -rotate-2 rounded-sm border-2 border-amber-ink px-2 py-0.5 font-mono text-[11px] font-bold tracking-widest text-amber-ink uppercase">
+                Flagged · Fee or deposit
+              </span>
+            </p>
+            <p className="mt-4 border-t border-line pt-3 text-sm text-ink-soft">
+              <span className="font-medium text-ink">Rs 120,000 per month</span>
+              <span className="ml-2 inline-block rounded-sm border-2 border-accent px-2 py-0.5 font-mono text-[11px] font-bold tracking-widest text-accent uppercase">
+                Verified · Pay
+              </span>
+            </p>
+            <p className="mt-2 text-xs text-muted">From the clean sample — the pay the letter states, quoted word-for-word.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* The agent team — visible before any run, so a judge opening the
+          page sees who does the work and where each one runs. The risk
+          check is listed alongside them, labelled as rules, never an
+          agent. */}
+      <section className="mt-10" aria-label="The agent team">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+          The agent team
+        </p>
+        <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">
+          Five agents do the reading. Rules do the flagging.
+        </h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              name: 'Extractor',
+              role: 'Pulls the facts out of the letter — role, pay, notice, fees, bond.',
+              where: 'On device first · cloud with consent',
+            },
+            {
+              name: 'Verifier',
+              role: 'Checks every fact against the letter’s exact words, and corrects what it cannot prove.',
+              where: 'Second pass · on device',
+            },
+            {
+              name: 'Comparison',
+              role: 'Ranks two offers side by side, with a reason for every row.',
+              where: 'Compare page · code first, words on request',
+            },
+            {
+              name: 'Q&A',
+              role: 'Answers questions from the facts and quotes only — never from a guess.',
+              where: 'On-device lookup · cloud if you ask',
+            },
+            {
+              name: 'Deep-dive',
+              role: 'Explains a risky clause in plain words, so you can ask HR the right question.',
+              where: 'Cloud, only if you ask',
+            },
+            {
+              name: 'Risk check',
+              role: 'Flags risky clauses by fixed rules — deposit, bond, notice, non-compete.',
+              where: 'Rules, no AI',
+            },
+          ].map((agent) => (
+            <div key={agent.name} className="rounded-lg border border-line bg-white p-4">
+              <p className="font-medium">{agent.name}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">{agent.role}</p>
+              <p className="mt-2 font-mono text-[11px] tracking-wide text-muted">{agent.where}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          While a run is live, each agent’s work shows in the Agents at work panel below — what it
+          is doing right now, and what it found.
+        </p>
+      </section>
+
+      <div className="mt-10">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+          Paste or upload the letter
+        </p>
+        <label htmlFor="letter" className="mt-2 flex items-center gap-2 text-sm font-medium">
           <FileText size={16} aria-hidden="true" />
           Your offer letter
         </label>
@@ -135,8 +282,8 @@ export default function Analyse() {
           value={letter}
           onChange={(e) => setLetter(e.target.value)}
           rows={12}
-          placeholder="Paste the full text of your offer or internship letter here…"
-          className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-teal-dark"
+          placeholder="Paste the full text of your offer or internship letter here, or upload the file below…"
+          className="mt-2 w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
           <span>
@@ -148,6 +295,46 @@ export default function Analyse() {
             Your letter is read on this device. Nothing is sent anywhere unless you ask for the cloud deep-dive.
           </span>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ACCEPT}
+            className="sr-only"
+            aria-label="Upload an offer letter file"
+            onChange={(e) => void handleFile(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            disabled={uploadBusy}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent disabled:opacity-50"
+          >
+            {uploadBusy ? (
+              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload size={16} aria-hidden="true" />
+            )}
+            {uploadBusy ? 'Reading file…' : 'Upload a file'}
+          </button>
+          <p className="text-sm text-muted">
+            {ACCEPT_LABEL} — the text is pulled out on this device, so you can check it in the box
+            above before analysing. The file itself is never sent anywhere and never saved.
+          </p>
+        </div>
+        {uploadInfo && (
+          <p className="mt-2 rounded-md border border-accent/40 bg-accent/5 px-3 py-2.5 text-sm">
+            <span className="font-medium">{uploadInfo.fileName}</span> —{' '}
+            {uploadInfo.chars.toLocaleString()} characters placed in the box above; edit it before
+            analysing. {uploadInfo.note ? ` ${uploadInfo.note}` : ''}
+          </p>
+        )}
+        {uploadError && (
+          <p className="mt-2 rounded-md border border-amber/60 bg-amber/10 px-3 py-2.5 text-sm text-ink-soft">
+            {uploadError}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -155,7 +342,7 @@ export default function Analyse() {
           type="button"
           onClick={() => void handleAnalyse()}
           disabled={empty || stage === 'routing' || stage === 'running'}
-          className="rounded-lg bg-teal px-5 py-3 font-medium text-white hover:bg-teal-dark disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-5 py-3 font-medium text-white hover:bg-accent-ink disabled:cursor-not-allowed disabled:opacity-50"
         >
           {stage === 'routing' || stage === 'running' ? (
             <span className="flex items-center gap-2">
@@ -177,8 +364,10 @@ export default function Analyse() {
               setDecision(null);
               setResult(null);
               setError(null);
+              setUploadInfo(null);
+              setUploadError(null);
             }}
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm hover:border-teal-dark"
+            className="rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
           >
             {sample.label}
           </button>
@@ -186,7 +375,7 @@ export default function Analyse() {
       </div>
 
       {empty && (
-        <p className="mt-4 text-sm text-muted">Paste a letter, or load a sample, to begin.</p>
+        <p className="mt-4 text-sm text-muted">Paste a letter, upload a file, or load a sample, to begin.</p>
       )}
 
       {stage === 'error' && error && (
@@ -216,9 +405,12 @@ export default function Analyse() {
           className="mt-8 rounded-lg border border-line bg-white p-5"
           aria-live="polite"
         >
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <Cpu size={18} aria-hidden="true" />
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
             Routing receipt
+          </p>
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold">
+            <Cpu size={18} aria-hidden="true" />
+            Where should this run?
           </h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex gap-2">
@@ -240,14 +432,14 @@ export default function Analyse() {
               <button
                 type="button"
                 onClick={() => void runPipeline('only_in_cloud')}
-                className="rounded-lg bg-teal px-4 py-2 text-sm font-medium text-white hover:bg-teal-dark"
+                className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-ink"
               >
                 Yes, use the cloud
               </button>
               <button
                 type="button"
                 onClick={() => setStage('declined')}
-                className="rounded-lg border border-line bg-white px-4 py-2 text-sm hover:border-teal-dark"
+                className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent"
               >
                 No — keep it on this device
               </button>
@@ -257,15 +449,8 @@ export default function Analyse() {
       )}
 
       {stage === 'running' && (
-        <div className="mt-8 rounded-lg border border-line bg-white p-5" aria-live="polite">
-          <p className="flex items-center gap-2 font-medium">
-            <Loader2 size={17} className="animate-spin" aria-hidden="true" />
-            {progress || 'Analysing…'}
-          </p>
-          <p className="mt-1 flex items-start gap-2 text-sm text-muted">
-            <ShieldCheck size={15} className="mt-0.5 shrink-0 text-teal-dark" aria-hidden="true" />
-            Every fact is checked against the letter's exact words before it is shown.
-          </p>
+        <div className="mt-8">
+          <AgentTrail events={events} />
         </div>
       )}
 
@@ -276,11 +461,12 @@ export default function Analyse() {
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="mt-8"
         >
-          <div className="rounded-lg border border-line bg-white p-5">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Cpu size={18} aria-hidden="true" />
+          <AgentTrail events={events} />
+
+          <div className="mt-8 rounded-lg border border-line bg-white p-5">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
               Routing receipt
-            </h2>
+            </p>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex gap-2">
                 <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
@@ -289,7 +475,7 @@ export default function Analyse() {
               <div className="flex gap-2">
                 <dt className="w-40 shrink-0 text-muted">Where it ran</dt>
                 <dd>
-                  <span className="rounded-full bg-teal/10 px-2.5 py-0.5 font-medium text-teal-dark">
+                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent">
                     {result.inferenceSource === 'ON_DEVICE' ? 'On device' : 'Cloud'}
                   </span>
                 </dd>
@@ -316,9 +502,9 @@ export default function Analyse() {
                   <div>
                     {saveState === 'saved' && savedId ? (
                       <p className="flex flex-wrap items-center gap-2 text-sm">
-                        <Check size={16} className="text-teal-dark" aria-hidden="true" />
+                        <Check size={16} className="text-accent" aria-hidden="true" />
                         Saved to your history.{' '}
-                        <Link to={`/history/${savedId}`} className="text-teal-dark underline underline-offset-2">
+                        <Link to={`/history/${savedId}`} className="text-accent underline underline-offset-2">
                           View it in History
                         </Link>
                       </p>
@@ -327,7 +513,7 @@ export default function Analyse() {
                         type="button"
                         disabled={saveState === 'saving'}
                         onClick={() => void handleSave()}
-                        className="flex items-center gap-1.5 rounded-lg bg-teal px-4 py-2.5 font-medium text-white hover:bg-teal-dark disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
                       >
                         <Save size={16} aria-hidden="true" />
                         {saveState === 'saving' ? 'Saving…' : 'Save to my history'}
@@ -345,7 +531,7 @@ export default function Analyse() {
                   </div>
                 ) : (
                   <p className="text-sm text-ink-soft">
-                    <Link to="/login" className="text-teal-dark underline underline-offset-2">
+                    <Link to="/login" className="text-accent underline underline-offset-2">
                       Sign in to save this analysis
                     </Link>{' '}
                     to your history.

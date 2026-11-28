@@ -2,6 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Check, Copy, Printer } from 'lucide-react';
 import { FIELD_NAMES, type ExtractedFacts, type FieldName, type FieldStatus } from '../ai/extract';
 import { explainFlag } from '../agents/deepdive';
+import { deepDiveStep, AgentTrail } from '../ai/activity';
+import type { AgentEvent } from '../ai/activity';
+import AgentTrailPanel from './AgentTrail';
 import type { RiskFlag } from '../core/rubric';
 import type { VerificationSummary } from '../agents/verify';
 
@@ -9,7 +12,7 @@ import type { VerificationSummary } from '../agents/verify';
  * Step 6 — the results screen, shared by the live Analyse page and
  * the saved History detail. Three stacked sections, in reading
  * order: (1) fact sheet — value (or "Not specified"), exact evidence
- * quote underneath, status badge; (2) flags — grouped by severity,
+ * quote underneath, status stamp; (2) flags — grouped by severity,
  * quote under each, cloud button on High flags only; (3) questions
  * to ask — with a Copy button, plus the fixed disclaimer.
  * Only verified / corrected facts are shown as facts; unverified and
@@ -37,10 +40,10 @@ export const FIELD_LABELS: Record<FieldName, string> = {
 };
 
 const STATUS_BADGE: Record<FieldStatus, { label: string; className: string }> = {
-  verified: { label: 'Verified', className: 'bg-teal/10 text-teal-dark' },
-  corrected: { label: 'Corrected', className: 'bg-teal/10 text-teal-dark' },
-  unverified: { label: 'Check this', className: 'bg-amber/15 text-amber' },
-  needs_review: { label: 'Needs review', className: 'bg-amber/15 text-amber' },
+  verified: { label: 'Verified', className: 'border border-accent bg-accent/10 text-accent' },
+  corrected: { label: 'Corrected', className: 'border border-accent bg-accent/10 text-accent' },
+  unverified: { label: 'Check this', className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink' },
+  needs_review: { label: 'Needs review', className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink' },
 };
 
 export function formatValue(field: FieldName, value: unknown): string {
@@ -78,6 +81,7 @@ export default function ResultView({
   actions,
 }: ResultViewProps) {
   const [deepDive, setDeepDive] = useState<Record<string, { text?: string; loading?: boolean; error?: string }>>({});
+  const [deepDiveEvents, setDeepDiveEvents] = useState<Record<string, AgentEvent[]>>({});
   const [copied, setCopied] = useState(false);
 
   const highFlags = flags.filter((f) => f.severity === 'high');
@@ -88,11 +92,21 @@ export default function ResultView({
   );
 
   async function handleDeepDive(flag: RiskFlag) {
+    const trail = new AgentTrail();
+    const step = deepDiveStep();
+    trail.queue(step);
+    trail.start(step.id, 'Explaining this clause in plain words…');
+    setDeepDiveEvents((prev) => ({ ...prev, [flag.rule]: trail.snapshot() }));
     setDeepDive((prev) => ({ ...prev, [flag.rule]: { loading: true } }));
     try {
       const text = await explainFlag(flag, facts);
+      trail.finish(step.id, 'Explained in plain words — not legal advice.');
+      setDeepDiveEvents((prev) => ({ ...prev, [flag.rule]: trail.snapshot() }));
       setDeepDive((prev) => ({ ...prev, [flag.rule]: { text } }));
-    } catch {
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      trail.fail(step.id, message);
+      setDeepDiveEvents((prev) => ({ ...prev, [flag.rule]: trail.snapshot() }));
       setDeepDive((prev) => ({
         ...prev,
         [flag.rule]: { error: 'Cloud is unavailable right now — the flag and quote above still stand.' },
@@ -114,21 +128,28 @@ export default function ResultView({
     if (group.length === 0) return null;
     return (
       <div className="mt-5">
-        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{title}</h3>
+        <h3 className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
         <ul className="mt-2 space-y-3">
           {group.map((flag) => (
             <li key={flag.rule} className="rounded-lg border border-line bg-white p-4">
               <p className="font-medium">{flag.rule}</p>
-              <p className="mt-1 border-l-2 border-amber/60 pl-3 text-sm text-ink-soft italic">
+              <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
                 {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
               </p>
               <p className="mt-2 text-sm text-ink-soft">Ask HR: {flag.question}</p>
               {flag.severity === 'high' && (
                 <div className="mt-3">
+                  {deepDiveEvents[flag.rule]?.length ? (
+                    <div className="mb-3">
+                      <AgentTrailPanel events={deepDiveEvents[flag.rule]} compact />
+                    </div>
+                  ) : null}
                   {deepDive[flag.rule]?.text ? (
                     <div className="rounded-md border border-line bg-paper p-3 text-sm">
-                      <p className="text-xs font-semibold tracking-wide text-muted uppercase">Cloud AI — plain-language explanation</p>
-                      <p className="mt-1 whitespace-pre-line text-ink-soft">{deepDive[flag.rule]?.text}</p>
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+                        Deep-dive agent — plain-language explanation
+                      </p>
+                      <p className="mt-2 whitespace-pre-line text-ink-soft">{deepDive[flag.rule]?.text}</p>
                     </div>
                   ) : deepDive[flag.rule]?.error ? (
                     <p className="text-sm text-muted">{deepDive[flag.rule]?.error}</p>
@@ -137,9 +158,9 @@ export default function ResultView({
                       type="button"
                       disabled={deepDive[flag.rule]?.loading}
                       onClick={() => void handleDeepDive(flag)}
-                      className="rounded-lg border border-line bg-white px-3 py-2 text-sm hover:border-teal-dark disabled:opacity-50"
+                      className="rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent disabled:opacity-50"
                     >
-                      {deepDive[flag.rule]?.loading ? 'Asking cloud AI…' : 'Ask cloud AI — sends only this clause and the facts'}
+                      {deepDive[flag.rule]?.loading ? 'Deep-dive agent is working…' : 'Ask the Deep-dive agent — sends only this clause and the facts'}
                     </button>
                   )}
                 </div>
@@ -154,14 +175,14 @@ export default function ResultView({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full bg-teal/10 px-2.5 py-0.5 font-medium text-teal-dark">
+        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent">
           {ranWhere === 'on-device' ? 'On device' : 'Cloud'}
         </span>
-        {modelUsed && <span className="text-muted">{modelUsed}</span>}
+        {modelUsed && <span className="font-mono text-xs text-muted">{modelUsed}</span>}
         {typeof durationMs === 'number' && <span className="text-muted">· {(durationMs / 1000).toFixed(1)}s</span>}
         {dateLabel && <span className="text-muted">· {dateLabel}</span>}
         {summary?.quoteCheckedOnly && (
-          <span className="rounded-full bg-amber/15 px-2.5 py-0.5 font-medium text-amber">Quote-checked only</span>
+          <span className="rounded-full bg-amber/15 px-2.5 py-0.5 font-medium text-amber-ink">Quote-checked only</span>
         )}
       </div>
 
@@ -178,8 +199,11 @@ export default function ResultView({
 
       {actions && <div className="mt-4">{actions}</div>}
 
-      <h2 className="mt-8 text-lg font-semibold">Fact sheet</h2>
-      <dl className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
+      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        The fact sheet
+      </p>
+      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What the letter actually says</h2>
+      <dl className="mt-4 divide-y divide-line rounded-lg border border-line bg-white">
         {FIELD_NAMES.map((name) => {
           const field = facts[name];
           const badge = STATUS_BADGE[field.status];
@@ -189,7 +213,7 @@ export default function ResultView({
                 <dt className="text-sm text-muted">{FIELD_LABELS[name]}</dt>
                 <dd className="text-right">
                   <span className="text-base font-medium">{formatValue(name, field.value)}</span>{' '}
-                  <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>
+                  <span className={`ml-1 rounded-sm px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase ${badge.className}`}>
                     {badge.label}
                   </span>
                 </dd>
@@ -198,14 +222,14 @@ export default function ResultView({
                 <div className="mt-2 space-y-2">
                   <p className="text-sm text-muted">Conflicting values found — none chosen:</p>
                   {field.candidates.map((c, i) => (
-                    <p key={i} className="border-l-2 border-amber/60 pl-3 text-sm text-ink-soft">
+                    <p key={i} className="border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
                       <span className="font-medium text-ink">{formatValue(name, c.value)}</span>
-                      {c.evidence ? <span className="italic"> — “{c.evidence}”</span> : null}
+                      {c.evidence ? <span> — “{c.evidence}”</span> : null}
                     </p>
                   ))}
                 </div>
               ) : field.evidence ? (
-                <p className="mt-1 border-l-2 border-line pl-3 text-sm text-ink-soft italic">“{field.evidence}”</p>
+                <p className="mt-1 border-l-2 border-line pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">“{field.evidence}”</p>
               ) : null}
               {field.status === 'unverified' && reasons?.[name] && (
                 <p className="mt-1 text-sm text-muted">Why: {reasons[name]}</p>
@@ -232,11 +256,12 @@ export default function ResultView({
         </div>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">
+      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
         Risk flags {flags.length > 0 ? `(${flags.length})` : ''}
-      </h2>
+      </p>
+      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What to watch before you sign</h2>
       {flags.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-soft">No flags — nothing in this letter tripped the rubric.</p>
+        <p className="mt-3 text-sm text-ink-soft">No flags — nothing in this letter tripped the rubric.</p>
       ) : (
         <>
           {flagGroup('Check first', highFlags)}
@@ -245,12 +270,15 @@ export default function ResultView({
         </>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">Questions to ask HR</h2>
+      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Questions to ask HR
+      </p>
+      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Take these to HR</h2>
       {questions.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-soft">No questions — the letter states everything the rubric checks.</p>
+        <p className="mt-3 text-sm text-ink-soft">No questions — the letter states everything the rubric checks.</p>
       ) : (
         <>
-          <ol className="mt-3 list-decimal space-y-2 pl-5">
+          <ol className="mt-4 list-decimal space-y-2 pl-5">
             {questions.map((q) => (
               <li key={q} className="text-ink-soft">{q}</li>
             ))}
@@ -259,7 +287,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => void copyQuestions()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm hover:border-teal-dark"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
             >
               {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
               {copied ? 'Copied' : 'Copy questions'}
@@ -267,7 +295,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm hover:border-teal-dark"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
             >
               <Printer size={15} aria-hidden="true" />
               Print / Save as PDF

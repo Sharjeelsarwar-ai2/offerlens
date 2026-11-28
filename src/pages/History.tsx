@@ -26,7 +26,10 @@ export default function History() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Analysis history</h1>
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Yours alone
+      </p>
+      <h1 className="mt-1 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">Analysis history</h1>
       <p className="mt-3 max-w-xl text-ink-soft">
         Every analysis you save is yours alone. History stores what OfferLens found — facts, flags
         and questions — never the raw letter.
@@ -46,7 +49,7 @@ export default function History() {
           <p className="text-ink-soft">No saved analyses yet — run your first analysis.</p>
           <Link
             to="/"
-            className="mt-3 inline-block rounded-lg bg-teal px-4 py-2.5 font-medium text-white hover:bg-teal-dark"
+            className="mt-3 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
           >
             Analyse a letter
           </Link>

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { GitCompareArrows, Loader2 } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, type NanoAvailability } from '../ai/router';
 import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
+import { AgentTrail, comparisonStep, type AgentEvent } from '../ai/activity';
+import AgentTrailPanel from '../ui/AgentTrail';
 import { compareOffers, explainRanking, type ComparisonResult } from '../agents/compare';
 
 /**
@@ -9,19 +11,23 @@ import { compareOffers, explainRanking, type ComparisonResult } from '../agents/
  * pipeline independently (routing, extraction, verification, rubric).
  * Alignment and ranking are computed in code with traceable reasons;
  * the model only words the explanation, and only if you ask.
+ * Each side's run shows its own agent trail; the explanation runs
+ * the Comparison agent, shown as its own activity row.
  */
 export default function Compare() {
   const [offerA, setOfferA] = useState('');
   const [offerB, setOfferB] = useState('');
   const [stage, setStage] = useState<'input' | 'consent' | 'running' | 'results' | 'error' | 'declined'>('input');
   const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState('');
+  const [eventsA, setEventsA] = useState<AgentEvent[]>([]);
+  const [eventsB, setEventsB] = useState<AgentEvent[]>([]);
   const [availability, setAvailability] = useState<NanoAvailability | null>(null);
   const [result, setResult] = useState<ComparisonResult | null>(null);
   const [analyses, setAnalyses] = useState<{ a: AnalysisResult; b: AnalysisResult } | null>(null);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [explaining, setExplaining] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
+  const [explainEvents, setExplainEvents] = useState<AgentEvent[]>([]);
 
   const empty = offerA.trim().length === 0 || offerB.trim().length === 0;
 
@@ -29,16 +35,26 @@ export default function Compare() {
     setStage('running');
     setError(null);
     setExplanation(null);
+    setEventsA([]);
+    setEventsB([]);
     try {
-      setProgress('Analysing Offer A…');
-      const a = await runAnalysis(offerA, mode, (p) => setProgress(`Offer A — ${p.message}`));
-      setProgress('Analysing Offer B…');
-      const b = await runAnalysis(offerB, mode, (p) => setProgress(`Offer B — ${p.message}`));
+      const a = await runAnalysis(offerA, mode, undefined, {
+        label: 'Offer A',
+        key: 'a',
+        onEvent: (snapshot) => setEventsA(snapshot),
+      });
+      const b = await runAnalysis(offerB, mode, undefined, {
+        label: 'Offer B',
+        key: 'b',
+        onEvent: (snapshot) => setEventsB(snapshot),
+      });
       const compared = compareOffers(
         { label: 'Offer A', facts: a.facts, flags: a.flags },
         { label: 'Offer B', facts: b.facts, flags: b.flags },
       );
       setAnalyses({ a, b });
+      setEventsA(a.trail);
+      setEventsB(b.trail);
       setResult(compared);
       setStage('results');
     } catch (e) {
@@ -79,15 +95,25 @@ export default function Compare() {
     if (!result || !analyses) return;
     setExplaining(true);
     setExplainError(null);
+    const trail = new AgentTrail();
+    const step = comparisonStep();
+    trail.queue(step);
+    trail.start(step.id, 'Writing the ranking in plain words…');
+    setExplainEvents(trail.snapshot());
     try {
       const text = await explainRanking(
         result,
         { label: 'Offer A', facts: analyses.a.facts, flags: analyses.a.flags },
         { label: 'Offer B', facts: analyses.b.facts, flags: analyses.b.flags },
       );
+      trail.finish(step.id, `Ranking explained — ${result.reasons.length} reason${result.reasons.length === 1 ? '' : 's'}`);
+      setExplainEvents(trail.snapshot());
       setExplanation(text);
     } catch (e) {
-      setExplainError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      trail.fail(step.id, message);
+      setExplainEvents(trail.snapshot());
+      setExplainError(message);
     }
     setExplaining(false);
   }
@@ -103,7 +129,12 @@ export default function Compare() {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Compare two offers</h1>
+      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Two letters, one ranking
+      </p>
+      <h1 className="mt-2 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">
+        Compare two offers
+      </h1>
       <p className="mt-3 max-w-xl text-lg leading-relaxed text-ink-soft">
         Two letters, one ranking — with reasons you can trace back to the facts. The ranking is
         computed in code; a model only words the explanation, and only if you ask.
@@ -120,7 +151,7 @@ export default function Compare() {
             onChange={(e) => setOfferA(e.target.value)}
             rows={10}
             placeholder="Paste the first offer letter…"
-            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-teal-dark"
+            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent"
           />
         </div>
         <div>
@@ -133,7 +164,7 @@ export default function Compare() {
             onChange={(e) => setOfferB(e.target.value)}
             rows={10}
             placeholder="Paste the second offer letter…"
-            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-teal-dark"
+            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent"
           />
         </div>
       </div>
@@ -143,7 +174,7 @@ export default function Compare() {
           type="button"
           onClick={() => void handleCompare()}
           disabled={empty || stage === 'running'}
-          className="flex items-center gap-2 rounded-lg bg-teal px-5 py-3 font-medium text-white hover:bg-teal-dark disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
         >
           {stage === 'running' ? (
             <>
@@ -163,11 +194,11 @@ export default function Compare() {
         </p>
       </div>
 
-      {stage === 'running' && (
-        <p className="mt-6 flex items-center gap-2 text-sm text-ink-soft" aria-live="polite">
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-          {progress || 'Analysing…'}
-        </p>
+      {(stage === 'running' || stage === 'results') && (eventsA.length > 0 || eventsB.length > 0) && (
+        <div className="mt-8 space-y-4">
+          {eventsA.length > 0 && <AgentTrailPanel events={eventsA} compact />}
+          {eventsB.length > 0 && <AgentTrailPanel events={eventsB} compact />}
+        </div>
       )}
 
       {stage === 'error' && error && (
@@ -189,14 +220,14 @@ export default function Compare() {
             <button
               type="button"
               onClick={() => void runBoth('only_in_cloud')}
-              className="rounded-lg bg-teal px-4 py-2 text-sm font-medium text-white hover:bg-teal-dark"
+              className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-ink"
             >
               Yes, use the cloud
             </button>
             <button
               type="button"
               onClick={() => setStage('declined')}
-              className="rounded-lg border border-line bg-white px-4 py-2 text-sm hover:border-teal-dark"
+              className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent"
             >
               No — keep them on this device
             </button>
@@ -215,21 +246,23 @@ export default function Compare() {
 
       {stage === 'results' && result && analyses && (
         <div className="mt-8">
-          <h2 className="text-xl font-semibold">{verdict}</h2>
+          <h2 className="font-display text-3xl font-bold tracking-tight">{verdict}</h2>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-ink-soft">
             {result.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
           </ul>
 
-          <h3 className="mt-8 text-lg font-semibold">Side by side</h3>
+          <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Side by side
+          </p>
           <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-white">
             <table className="w-full min-w-96 text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
-                  <th className="px-4 py-2 font-medium text-muted">Field</th>
-                  <th className="px-4 py-2 font-medium">Offer A</th>
-                  <th className="px-4 py-2 font-medium">Offer B</th>
+                  <th className="px-4 py-2.5 font-medium text-muted">Field</th>
+                  <th className="px-4 py-2.5 font-medium">Offer A</th>
+                  <th className="px-4 py-2.5 font-medium">Offer B</th>
                 </tr>
               </thead>
               <tbody>
@@ -245,19 +278,26 @@ export default function Compare() {
           </div>
 
           <div className="mt-6">
+            {explainEvents.length > 0 && (
+              <div className="mb-4">
+                <AgentTrailPanel events={explainEvents} compact />
+              </div>
+            )}
             {explanation ? (
               <div className="rounded-md border border-line bg-paper p-4 text-sm">
-                <p className="text-xs font-semibold tracking-wide text-muted uppercase">Cloud AI — ranking explained</p>
-                <p className="mt-1 whitespace-pre-line text-ink-soft">{explanation}</p>
+                <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+                  Comparison agent — ranking explained
+                </p>
+                <p className="mt-2 whitespace-pre-line text-ink-soft">{explanation}</p>
               </div>
             ) : (
               <button
                 type="button"
                 disabled={explaining}
                 onClick={() => void handleExplain()}
-                className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-teal-dark disabled:opacity-50"
+                className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent disabled:opacity-50"
               >
-                {explaining ? 'Asking cloud AI…' : 'Explain this ranking — sends only the two fact sheets'}
+                {explaining ? 'Asking the Comparison agent…' : 'Explain this ranking — sends only the two fact sheets'}
               </button>
             )}
             {explainError && (

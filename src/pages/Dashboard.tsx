@@ -41,10 +41,15 @@ export default function Dashboard() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Your dashboard</h1>
+        <div>
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Your saved analyses
+          </p>
+          <h1 className="mt-1 font-display text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl">Your dashboard</h1>
+        </div>
         <Link
           to="/"
-          className="flex items-center gap-1.5 rounded-lg bg-teal px-4 py-2.5 font-medium text-white hover:bg-teal-dark"
+          className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
         >
           <Plus size={17} aria-hidden="true" />
           New analysis
@@ -58,24 +63,29 @@ export default function Dashboard() {
         </div>
       )}
 
-      <h2 className="mt-8 text-sm font-medium text-muted">Risk summary — across your saved analyses</h2>
+      <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Risk summary — across your saved analyses
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map((tile) => (
           <div key={tile.label} className="rounded-lg border border-line bg-white p-4">
-            <p className="text-3xl font-semibold">{rows === null ? '—' : tile.value}</p>
+            <p className="font-display text-4xl font-bold tracking-tight">{rows === null ? '—' : tile.value}</p>
             <p className="mt-1 text-sm text-muted">{tile.label}</p>
           </div>
         ))}
       </div>
 
-      <h2 className="mt-10 text-lg font-semibold">Recent analyses</h2>
+      <p className="mt-10 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+        Recent analyses
+      </p>
+      <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Latest first</h2>
       {rows === null && !error && <p className="mt-3 text-muted">Loading…</p>}
       {rows !== null && rows.length === 0 && (
         <div className="mt-3 rounded-lg border border-line bg-white p-6 text-center">
           <p className="text-ink-soft">No saved analyses yet — run your first analysis.</p>
           <Link
             to="/"
-            className="mt-3 inline-block rounded-lg bg-teal px-4 py-2.5 font-medium text-white hover:bg-teal-dark"
+            className="mt-3 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
           >
             Analyse a letter
           </Link>
@@ -111,7 +121,7 @@ export default function Dashboard() {
         </ul>
       )}
       {rows !== null && rows.length > 5 && (
-        <Link to="/history" className="mt-4 inline-block text-sm text-teal-dark underline underline-offset-2">
+        <Link to="/history" className="mt-4 inline-block text-sm text-accent underline underline-offset-2">
           View all
         </Link>
       )}

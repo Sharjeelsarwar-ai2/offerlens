@@ -41,7 +41,7 @@ export function Field({
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         required={required}
-        className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base focus:border-teal-dark"
+        className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base focus:border-accent"
       />
     </div>
   );
@@ -50,12 +50,12 @@ export function Field({
 export function AuthError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+    <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger">
       {message}
     </p>
   );
 }
 
 export function AuthNotice({ children }: { children: ReactNode }) {
-  return <p className="rounded-md border border-amber/60 bg-amber/10 px-3 py-2 text-sm">{children}</p>;
+  return <p className="rounded-md border border-amber/60 bg-amber/10 px-3 py-2.5 text-sm">{children}</p>;
 }

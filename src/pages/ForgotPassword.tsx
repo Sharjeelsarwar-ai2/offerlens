@@ -34,7 +34,7 @@ export default function ForgotPassword() {
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-teal px-4 py-3 font-medium text-white hover:bg-teal-dark disabled:opacity-50"
+            className="w-full rounded-lg bg-accent px-4 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
           >
             {busy ? 'Sending…' : 'Send reset link'}
           </button>
@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         </p>
       )}
       <p className="mt-4 text-center text-sm text-muted">
-        <Link to="/login" className="text-teal-dark underline underline-offset-2">
+        <Link to="/login" className="text-accent underline underline-offset-2">
           Back to log in
         </Link>
       </p>

@@ -48,17 +48,17 @@ export default function Login() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-teal px-4 py-3 font-medium text-white hover:bg-teal-dark disabled:opacity-50"
+          className="w-full rounded-lg bg-accent px-4 py-3 font-medium text-white hover:bg-accent-ink disabled:opacity-50"
         >
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-muted">
-        <Link to="/forgot-password" className="text-teal-dark underline underline-offset-2">
+        <Link to="/forgot-password" className="text-accent underline underline-offset-2">
           Forgot your password?
         </Link>{' '}
         · No account yet?{' '}
-        <Link to="/signup" className="text-teal-dark underline underline-offset-2">
+        <Link to="/signup" className="text-accent underline underline-offset-2">
           Sign up
         </Link>
       </p>

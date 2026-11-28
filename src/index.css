@@ -5,12 +5,41 @@
   --color-ink-soft: #243632;
   --color-paper: #faf8f3;
   --color-line: #d9e2e0;
+  /* Deep teal — the action colour. White on it is ~5.9:1, so it is
+     safe for button text and links; the bright teal is for dots,
+     marks and large shapes only. */
+  --color-accent: #00695c;
+  --color-accent-ink: #004d40;
+  --color-accent-bright: #00b8a9;
   --color-teal: #00b8a9;
-  --color-teal-dark: #00857a;
+  --color-teal-dark: #00796b;
   --color-amber: #e8a317;
+  /* Dark amber for small text on white (~5.9:1); the bright amber
+     stays for fills and borders. */
+  --color-amber-ink: #7a5200;
   --color-danger: #b3261e;
   --color-muted: #5a6b68;
+  /* Muted text on the dark ink surfaces (~7:1). */
+  --color-fog: #9db3af;
+  /* Editorial type: a serif display face for headings and big
+     numbers (the legal-document voice), system sans for body,
+     mono for evidence, agent activity and timers. */
   --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.6);
+  }
 }
 
 html {
@@ -26,11 +55,38 @@ body {
 }
 
 ::selection {
-  background: var(--color-teal);
+  background: var(--color-accent);
   color: #fff;
 }
 
+/* ui-styling + ui-ux-pro-max: every interactive element gets a visible
+   keyboard-focus ring, a pointer cursor and a short colour transition.
+   One place, so no button or link ships without them. */
+@layer base {
+  button,
+  a {
+    cursor: pointer;
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-teal-dark);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-dot {
+    animation: none;
+  }
 }

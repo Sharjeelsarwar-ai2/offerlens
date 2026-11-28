@@ -87,7 +87,7 @@ export default function HistoryDetail() {
           </p>
           <Link
             to="/history"
-            className="mt-3 inline-block rounded-lg bg-teal px-4 py-2.5 font-medium text-white hover:bg-teal-dark"
+            className="mt-3 inline-block rounded-lg bg-accent px-4 py-2.5 font-medium text-white hover:bg-accent-ink"
           >
             Back to history
           </Link>
@@ -113,7 +113,7 @@ export default function HistoryDetail() {
           type="button"
           disabled={deleting}
           onClick={() => void handleDelete()}
-          className="rounded-lg border border-danger/40 px-3 py-2 text-sm text-danger hover:bg-danger/5 disabled:opacity-50"
+          className="rounded-lg border border-danger/40 px-3 py-2.5 text-sm text-danger hover:bg-danger/5 disabled:opacity-50"
         >
           {deleting ? 'Deleting…' : 'Delete analysis'}
         </button>
@@ -140,7 +140,7 @@ export default function HistoryDetail() {
         <button
           type="button"
           onClick={() => void handleDeleteThread()}
-          className="mt-3 rounded-lg border border-line bg-white px-3 py-2 text-sm hover:border-teal-dark"
+          className="mt-3 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
         >
           Delete Q&A thread
         </button>
