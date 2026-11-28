@@ -103,28 +103,33 @@ export default function Dashboard({ initialRows }: { initialRows?: SavedAnalysis
 
       {rows !== null && rows.length > 0 && (
         <>
-          {/* One summary strip — the real numbers, in one line, not six boxes. */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-surface px-5 py-4 shadow-sm">
-            <p className="flex items-baseline gap-2">
-              <span className="font-display text-4xl leading-none font-bold tracking-tight">
+          {/* One summary strip — the real numbers as designed stat
+              cells, not plain text: a large serif numeral over a
+              small uppercase label, hairline dividers between cells.
+              Still one honest strip computed from the real rows —
+              never the old six empty boxes. */}
+          <ul className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-lift sm:grid-cols-3 xl:grid-cols-6">
+            <li className="bg-surface-raised px-3 py-5 text-center">
+              <span className="block font-display text-4xl leading-none font-bold tracking-tight text-accent-text">
                 {analytics.totalOffers}
               </span>
-              <span className="text-sm text-muted">
-                {analytics.totalOffers === 1 ? 'offer saved' : 'offers saved'}
+              <span className="mt-2 block font-mono text-[11px] leading-relaxed font-semibold tracking-[0.12em] text-muted uppercase">
+                {pluralNoun(analytics.totalOffers, 'offer saved', 'offers saved')}
               </span>
-            </p>
-            <span className="hidden h-8 w-px bg-line sm:block" aria-hidden="true" />
-            <ul className="grid grid-cols-2 gap-x-5 gap-y-2 sm:flex sm:flex-wrap sm:items-center">
-              {summaryStats.map((stat) => (
-                <li key={stat.singular} className="flex items-baseline gap-1.5 text-sm">
-                  <span className={`font-display text-xl leading-none font-bold tracking-tight ${stat.tone}`}>
-                    {stat.value}
-                  </span>
-                  <span className="text-muted">{pluralNoun(stat.value, stat.singular, stat.plural)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            </li>
+            {summaryStats.map((stat) => (
+              <li key={stat.singular} className="bg-surface-raised px-3 py-5 text-center">
+                <span
+                  className={`block font-display text-4xl leading-none font-bold tracking-tight ${stat.tone}`}
+                >
+                  {stat.value}
+                </span>
+                <span className="mt-2 block font-mono text-[11px] leading-relaxed font-semibold tracking-[0.12em] text-muted uppercase">
+                  {pluralNoun(stat.value, stat.singular, stat.plural)}
+                </span>
+              </li>
+            ))}
+          </ul>
 
           <div className="mt-10">
             <Kicker>Recent analyses</Kicker>
