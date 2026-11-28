@@ -6,62 +6,9 @@ your device by default.
 
 **Deadline:** submission closes 1 Dec 2026, 03:00 PKT. **Target:** Best Web / Chrome ($3,000).
 
-## Status — Phase 2 built, live verification PARTLY BLOCKED (28 Nov 2026)
+## Status — app shell + dark mode, Phase 2 verified (28 Nov 2026)
 
-Phase 2 is **implemented and builds clean** (`npm run build` passes). Pure-function
-tests: **45/45 pass** (`./node_modules/.bin/jiti test/phase2.test.ts` — router, one test
-per rubric rule, all 6 gate-fix evidence checks, chunk-merge conflicts, save sanitising,
-analytics, compare ranking, Q&A Fact lookup).
-
-**Live verification so far (against the real Firebase + Supabase projects, 28 Nov):**
-
-| Check | Result |
-|---|---|
-| App loads, no console errors, no failed requests | ✅ PASS |
-| Sign-up (sharjeelsarwa12@gmail.com) | ✅ PASS — account created, confirmation email arrived 28 Nov 15:00:12 PKT |
-| Login | ⏳ BLOCKED — email confirmation is ON; sign-in returns "Email not confirmed" (verified in 24s via the Supabase client). Confirm via the link in Gmail (message id `1a2219922740d4e6`), then login works. Test-account password is held by the parent agent, not stored in any file — change it after confirming. |
-| Cloud extraction (clean sample, gate Letter 3) | ❌ **BLOCKED — App Check** (see below). No extraction has run live yet. |
-| Decline path (user says NO to the cloud) | ✅ PASS — "Nothing was sent anywhere." shown; **zero** requests to Firebase AI / reCAPTCHA / App Check after declining. |
-| Nano availability detection + ask-first fallback | ✅ PASS (code path) — Firefox has no Nano → decision `ask` → consent panel shown. Live Nano extraction was NOT run here (no Nano in this sandbox); the gate already passed 46/52 on the teammate's machine. |
-
-### ⛔ Blocker: App Check token exchange fails (28 Nov, exact errors)
-
-Cloud calls return:
-
-```
-[401 Unauthorized] Firebase App Check token is invalid. (AI/fetch-error)
-  https://firebasevertexai.googleapis.com/v1beta/projects/offerlens-c87f6/models/gemini-3.5-flash-lite:generateContent
-```
-
-The root cause is one step earlier — the token exchange itself fails:
-
-```
-400 FAILED_PRECONDITION — content-firebaseappcheck.googleapis.com
-  ".../exchangeRecaptchaEnterpriseToken"
-  "Unable to call the reCAPTCHA Enterprise CreateAssessment method;
-   ensure that the reCAPTCHA Enterprise API is enabled and that the
-   site key is from the same project as the one containing this app."
-```
-
-What this rules out: **the model IDs are fine** — the requests reach the model
-endpoints (a bad model ID would be 404, not 401). The reCAPTCHA script loads (200),
-`grecaptcha` is present, but no App Check token is ever minted (IndexedDB has no
-token). Both models fail identically (Flash first, then Flash-Lite fallback).
-
-**Fix (in the Google Cloud / Firebase console, with project `offerlens-c87f6` selected):**
-
-1. Enable the **reCAPTCHA Enterprise API** (Cloud Console → APIs & Services →
-   Library → "reCAPTCHA Enterprise API" → Enable).
-2. Check the Fraud Defense site key was created **in the offerlens-c87f6 project** —
-   if it was created while a different project was selected, create a new Website
-   key in offerlens-c87f6 and update both the Firebase App Check registration
-   (App Check → Apps → offerlens-web → Fraud Defense) and `VITE_RECAPTCHA_ENTERPRISE_KEY`
-   in `.env`.
-
-After the fix, re-run the live test: `xvfb-run -a node test/live-stage2.mjs`
-(it probes login, runs the cloud pipeline on the clean sample, then save → history
-→ dashboard; results in `/tmp/offerlens-stage2.json`). Do NOT work around this with
-a different provider or a non-Firebase model — the task forbids it.
+OfferLens is **live at https://offerlensai.vercel.app** in a Nexus-inspired app shell — sidebar with recent analyses, an always-visible "Agents at work" rail, the letter input first above the fold — with its own structure and identity, plus a dark/light mode toggle (choice remembered). Phase 2 is **verified end to end against the real Firebase + Supabase projects**: build clean, **69/69 pure tests pass** (`./node_modules/.bin/jiti test/phase2.test.ts`), cloud extraction + verification + save + history + dashboard all pass live, the two-account RLS test passes 5/5, and the App Check fix is confirmed (token exchange 200, cloud calls 200). The Day-1 gate passed 46/52 on the teammate's machine; the demo video and the final Devpost submission (due 1 Dec 2026, 03:00 PKT) are still to do.
 
 ## The Day-1 gate — PASSED 28 Nov 2026 (46/52 = 88.46%)
 

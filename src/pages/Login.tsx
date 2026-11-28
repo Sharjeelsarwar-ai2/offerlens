@@ -54,11 +54,11 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-muted">
-        <Link to="/forgot-password" className="text-accent underline underline-offset-2">
+        <Link to="/forgot-password" className="text-accent-text underline underline-offset-2">
           Forgot your password?
         </Link>{' '}
         · No account yet?{' '}
-        <Link to="/signup" className="text-accent underline underline-offset-2">
+        <Link to="/signup" className="text-accent-text underline underline-offset-2">
           Sign up
         </Link>
       </p>

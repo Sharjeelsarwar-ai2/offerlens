@@ -3,24 +3,37 @@
 @theme {
   --color-ink: #0a1418;
   --color-ink-soft: #243632;
-  --color-paper: #faf8f3;
+  /* Page background. Flips in dark mode; every `bg-bg` surface
+     follows it, so the whole app — not just the header — goes dark. */
+  --color-bg: #faf8f3;
+  /* Card background. Replaces the old hard-coded white cards, so
+     cards stay readable in dark mode. */
+  --color-surface: #ffffff;
   --color-line: #d9e2e0;
   /* Deep teal — the action colour. White on it is ~5.9:1, so it is
      safe for button text and links; the bright teal is for dots,
-     marks and large shapes only. */
+     marks and large shapes only. Never flipped — buttons keep the
+     same colour in both modes. */
   --color-accent: #00695c;
   --color-accent-ink: #004d40;
   --color-accent-bright: #00b8a9;
+  /* Accent as TEXT (links, stamps, focus rings). Flips light in dark
+     mode, where the deep teal would be unreadable on a dark surface. */
+  --color-accent-text: #00695c;
   --color-teal: #00b8a9;
   --color-teal-dark: #00796b;
   --color-amber: #e8a317;
   /* Dark amber for small text on white (~5.9:1); the bright amber
-     stays for fills and borders. */
+     stays for fills and borders. Flips light in dark mode. */
   --color-amber-ink: #7a5200;
   --color-danger: #b3261e;
   --color-muted: #5a6b68;
   /* Muted text on the dark ink surfaces (~7:1). */
   --color-fog: #9db3af;
+  /* Dark surfaces (header, agent panel, footer). Never flipped —
+     they are dark in both modes; text on them uses --color-on-dark. */
+  --color-ink-deep: #0a1418;
+  --color-on-dark: #faf8f3;
   /* Editorial type: a serif display face for headings and big
      numbers (the legal-document voice), system sans for body,
      mono for evidence, agent activity and timers. */
@@ -28,6 +41,25 @@
   --font-display: Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+}
+
+/* Dark mode — flip the semantic tokens only. Dark surfaces
+   (ink-deep, on-dark, fog) and the action accent do not flip.
+   Body-text pairs in dark mode are all >= 4.5:1 (ink #edf1ee,
+   ink-soft #c3cfca, muted #9db3af, accent-text #5ed3c6 on
+   #0e1518; amber-ink #f0c44c and danger #ff9d94 on #1b2724). */
+.dark {
+  color-scheme: dark;
+  --color-ink: #edf1ee;
+  --color-ink-soft: #c3cfca;
+  --color-bg: #0e1518;
+  --color-surface: #1b2724;
+  --color-line: #2b3a38;
+  --color-accent-text: #5ed3c6;
+  --color-amber-ink: #f0c44c;
+  --color-danger: #ff9d94;
+  --color-muted: #9db3af;
+  --color-ink-deep: #060c0e;
 }
 
 @keyframes pulse-dot {
@@ -48,7 +80,7 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -75,13 +107,15 @@ body {
   input:focus-visible,
   textarea:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--color-accent);
+    /* accent-text, not accent: the deep teal ring would be
+       unreadable on a dark background. */
+    outline: 2px solid var(--color-accent-text);
     outline-offset: 2px;
   }
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
 

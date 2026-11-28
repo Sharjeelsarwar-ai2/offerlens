@@ -151,7 +151,7 @@ export default function Compare() {
             onChange={(e) => setOfferA(e.target.value)}
             rows={10}
             placeholder="Paste the first offer letter…"
-            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent"
+            className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
           />
         </div>
         <div>
@@ -164,7 +164,7 @@ export default function Compare() {
             onChange={(e) => setOfferB(e.target.value)}
             rows={10}
             placeholder="Paste the second offer letter…"
-            className="w-full rounded-lg border border-line bg-white p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent"
+            className="w-full rounded-lg border border-line bg-surface p-4 text-base leading-relaxed placeholder:text-muted focus:border-accent-text"
           />
         </div>
       </div>
@@ -209,7 +209,7 @@ export default function Compare() {
       )}
 
       {stage === 'consent' && (
-        <div className="mt-6 rounded-lg border border-line bg-white p-5">
+        <div className="mt-6 rounded-lg border border-line bg-surface p-5">
           <p className="font-medium">Send both letters to the cloud instead?</p>
           <p className="mt-1 text-sm text-ink-soft">
             On-device AI is {availability === 'unavailable' ? 'not available' : 'not ready'} on this
@@ -227,7 +227,7 @@ export default function Compare() {
             <button
               type="button"
               onClick={() => setStage('declined')}
-              className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent"
+              className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
             >
               No — keep them on this device
             </button>
@@ -236,7 +236,7 @@ export default function Compare() {
       )}
 
       {stage === 'declined' && (
-        <div className="mt-6 rounded-lg border border-line bg-white p-5">
+        <div className="mt-6 rounded-lg border border-line bg-surface p-5">
           <p className="font-medium">Nothing was sent anywhere.</p>
           <p className="mt-1 text-sm text-ink-soft">
             You declined the cloud, and on-device AI is not available on this browser.
@@ -256,7 +256,7 @@ export default function Compare() {
           <p className="mt-8 font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
             Side by side
           </p>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-white">
+          <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
             <table className="w-full min-w-96 text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
@@ -284,7 +284,7 @@ export default function Compare() {
               </div>
             )}
             {explanation ? (
-              <div className="rounded-md border border-line bg-paper p-4 text-sm">
+              <div className="rounded-md border border-line bg-bg p-4 text-sm">
                 <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
                   Comparison agent — ranking explained
                 </p>
@@ -295,7 +295,7 @@ export default function Compare() {
                 type="button"
                 disabled={explaining}
                 onClick={() => void handleExplain()}
-                className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm hover:border-accent disabled:opacity-50"
+                className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
               >
                 {explaining ? 'Asking the Comparison agent…' : 'Explain this ranking — sends only the two fact sheets'}
               </button>

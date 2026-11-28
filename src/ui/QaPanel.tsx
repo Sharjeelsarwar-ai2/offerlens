@@ -119,7 +119,7 @@ export default function QaPanel({ facts, flags, savedAnalysisId, initialMessages
   }
 
   return (
-    <section className="mt-10 rounded-lg border border-line bg-white p-5">
+    <section className="mt-10 rounded-lg border border-line bg-surface p-5">
       <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
         Ask about this letter
       </p>
@@ -153,7 +153,7 @@ export default function QaPanel({ facts, flags, savedAnalysisId, initialMessages
               type="button"
               disabled={busy}
               onClick={() => void ask(s)}
-              className="rounded-full border border-line bg-paper px-3 py-1.5 text-sm hover:border-accent disabled:opacity-50"
+              className="rounded-full border border-line bg-bg px-3 py-1.5 text-sm hover:border-accent-text disabled:opacity-50"
             >
               {s}
             </button>
@@ -169,7 +169,7 @@ export default function QaPanel({ facts, flags, savedAnalysisId, initialMessages
 
       <div className="mt-4 space-y-3">
         {messages.map((m, i) => (
-          <div key={i} className="rounded-md border border-line bg-paper p-3">
+          <div key={i} className="rounded-md border border-line bg-bg p-3">
             <p className="text-sm font-medium">{m.question}</p>
             <p className="mt-1 text-sm whitespace-pre-line text-ink-soft">{m.answer}</p>
             {m.quote && (
@@ -189,7 +189,7 @@ export default function QaPanel({ facts, flags, savedAnalysisId, initialMessages
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about this letter…"
           aria-label="Ask about this letter"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2.5 text-sm placeholder:text-muted focus:border-accent"
+          className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm placeholder:text-muted focus:border-accent-text"
         />
         <button
           type="submit"

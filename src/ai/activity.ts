@@ -111,6 +111,62 @@ export function deepDiveStep(): AgentStep {
 }
 
 /**
+ * The idle rail: every agent plus the rules check, queued, before
+ * any run — so the agents are visible before you press Analyse, the
+ * way the research agent shows its crew idle. Names carry no
+ * on-device/cloud label here: routing has not decided where the
+ * next run will go yet. The risk check is a 'check', never an agent.
+ */
+export function idlePlanEvents(): AgentEvent[] {
+  const steps: AgentStep[] = [
+    {
+      id: 'extractor',
+      name: 'Extractor',
+      kind: 'agent',
+      detail: 'Pulls the facts out of the letter — role, pay, notice, fees, bond.',
+    },
+    {
+      id: 'verifier',
+      name: 'Verifier',
+      kind: 'agent',
+      detail: 'Checks every fact against the letter’s exact words.',
+    },
+    {
+      id: 'risk',
+      name: 'Risk check — rules, no AI',
+      kind: 'check',
+      detail: 'Flags risky clauses by fixed rules — deposit, bond, notice, non-compete.',
+    },
+    {
+      id: 'comparison',
+      name: 'Comparison agent',
+      kind: 'agent',
+      detail: 'Ranks two offers side by side, with a reason for every row.',
+    },
+    {
+      id: 'qa',
+      name: 'Q&A agent',
+      kind: 'agent',
+      detail: 'Answers from the facts and quotes only — never from a guess.',
+    },
+    {
+      id: 'deepdive',
+      name: 'Deep-dive agent',
+      kind: 'agent',
+      detail: 'Explains a risky clause in plain words.',
+    },
+  ];
+  return steps.map((step) => ({
+    ...step,
+    status: 'queued' as AgentStatus,
+    activity: 'Waiting…',
+    startedAt: null,
+    finishedAt: null,
+    result: null,
+  }));
+}
+
+/**
  * Mutable trail with immutable snapshots: every mutation returns a
  * fresh array of fresh event objects, so React state updates and an
  * old snapshot never changes under the UI.

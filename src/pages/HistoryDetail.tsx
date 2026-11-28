@@ -80,7 +80,7 @@ export default function HistoryDetail() {
     return (
       <div>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Saved analysis</h1>
-        <div className="mt-8 rounded-lg border border-line bg-white p-6 text-center">
+        <div className="mt-8 rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-ink-soft">
             Analysis <span className="font-mono text-sm">{id}</span> is not available
             {error ? ` — ${error}` : ' — it may have been deleted, or it belongs to another account.'}
@@ -140,7 +140,7 @@ export default function HistoryDetail() {
         <button
           type="button"
           onClick={() => void handleDeleteThread()}
-          className="mt-3 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
+          className="mt-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
         >
           Delete Q&A thread
         </button>

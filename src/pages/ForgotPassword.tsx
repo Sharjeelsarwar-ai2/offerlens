@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         </p>
       )}
       <p className="mt-4 text-center text-sm text-muted">
-        <Link to="/login" className="text-accent underline underline-offset-2">
+        <Link to="/login" className="text-accent-text underline underline-offset-2">
           Back to log in
         </Link>
       </p>

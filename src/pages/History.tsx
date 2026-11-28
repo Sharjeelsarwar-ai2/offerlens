@@ -45,7 +45,7 @@ export default function History() {
       {rows === null && !error && <p className="mt-8 text-muted">Loading your history…</p>}
 
       {rows !== null && rows.length === 0 && (
-        <div className="mt-8 rounded-lg border border-line bg-white p-6 text-center">
+        <div className="mt-8 rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-ink-soft">No saved analyses yet — run your first analysis.</p>
           <Link
             to="/"
@@ -67,8 +67,8 @@ export default function History() {
               year: 'numeric',
             });
             return (
-              <li key={row.id} className="rounded-lg border border-line bg-white">
-                <Link to={`/history/${row.id}`} className="block p-4 hover:bg-paper">
+              <li key={row.id} className="rounded-lg border border-line bg-surface">
+                <Link to={`/history/${row.id}`} className="block p-4 hover:bg-bg">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="font-medium">
                       {row.company ?? 'Not stated'}

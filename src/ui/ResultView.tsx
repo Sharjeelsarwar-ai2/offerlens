@@ -40,8 +40,8 @@ export const FIELD_LABELS: Record<FieldName, string> = {
 };
 
 const STATUS_BADGE: Record<FieldStatus, { label: string; className: string }> = {
-  verified: { label: 'Verified', className: 'border border-accent bg-accent/10 text-accent' },
-  corrected: { label: 'Corrected', className: 'border border-accent bg-accent/10 text-accent' },
+  verified: { label: 'Verified', className: 'border border-accent bg-accent/10 text-accent-text' },
+  corrected: { label: 'Corrected', className: 'border border-accent bg-accent/10 text-accent-text' },
   unverified: { label: 'Check this', className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink' },
   needs_review: { label: 'Needs review', className: 'border border-amber-ink/50 bg-amber/15 text-amber-ink' },
 };
@@ -131,7 +131,7 @@ export default function ResultView({
         <h3 className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
         <ul className="mt-2 space-y-3">
           {group.map((flag) => (
-            <li key={flag.rule} className="rounded-lg border border-line bg-white p-4">
+            <li key={flag.rule} className="rounded-lg border border-line bg-surface p-4">
               <p className="font-medium">{flag.rule}</p>
               <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
                 {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
@@ -145,7 +145,7 @@ export default function ResultView({
                     </div>
                   ) : null}
                   {deepDive[flag.rule]?.text ? (
-                    <div className="rounded-md border border-line bg-paper p-3 text-sm">
+                    <div className="rounded-md border border-line bg-bg p-3 text-sm">
                       <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
                         Deep-dive agent — plain-language explanation
                       </p>
@@ -158,7 +158,7 @@ export default function ResultView({
                       type="button"
                       disabled={deepDive[flag.rule]?.loading}
                       onClick={() => void handleDeepDive(flag)}
-                      className="rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent disabled:opacity-50"
+                      className="rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
                     >
                       {deepDive[flag.rule]?.loading ? 'Deep-dive agent is working…' : 'Ask the Deep-dive agent — sends only this clause and the facts'}
                     </button>
@@ -175,7 +175,7 @@ export default function ResultView({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent">
+        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-medium text-accent-text">
           {ranWhere === 'on-device' ? 'On device' : 'Cloud'}
         </span>
         {modelUsed && <span className="font-mono text-xs text-muted">{modelUsed}</span>}
@@ -203,7 +203,7 @@ export default function ResultView({
         The fact sheet
       </p>
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">What the letter actually says</h2>
-      <dl className="mt-4 divide-y divide-line rounded-lg border border-line bg-white">
+      <dl className="mt-4 divide-y divide-line rounded-lg border border-line bg-surface">
         {FIELD_NAMES.map((name) => {
           const field = facts[name];
           const badge = STATUS_BADGE[field.status];
@@ -287,7 +287,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => void copyQuestions()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
             >
               {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
               {copied ? 'Copied' : 'Copy questions'}
@@ -295,7 +295,7 @@ export default function ResultView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2.5 text-sm hover:border-accent"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text"
             >
               <Printer size={15} aria-hidden="true" />
               Print / Save as PDF

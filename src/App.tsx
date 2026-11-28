@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import Layout from './ui/Layout';
+import AppShell from './ui/AppShell';
+import { AgentActivityProvider } from './ui/AgentActivityContext';
 import { useAuth } from './auth/AuthProvider';
 import Analyse from './pages/Analyse';
 import Compare from './pages/Compare';
@@ -29,8 +30,9 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <Layout>
-      <Routes>
+    <AgentActivityProvider>
+      <AppShell>
+        <Routes>
         <Route path="/" element={<Analyse />} />
         <Route path="/compare" element={<Compare />} />
         <Route path="/login" element={<Login />} />
@@ -62,7 +64,8 @@ export default function App() {
           }
         />
         <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Layout>
+        </Routes>
+      </AppShell>
+    </AgentActivityProvider>
   );
 }

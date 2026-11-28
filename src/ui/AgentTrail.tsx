@@ -48,7 +48,7 @@ function StatusDot({ status }: { status: AgentStatus }) {
   }
   if (status === 'done') {
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal text-ink" aria-hidden="true">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal text-ink-deep" aria-hidden="true">
         <Check size={12} strokeWidth={3} />
       </span>
     );
@@ -100,7 +100,7 @@ export default function AgentTrail({ events, compact = false }: AgentTrailProps)
 
   return (
     <section
-      className="overflow-hidden rounded-xl bg-ink text-paper"
+      className="overflow-hidden rounded-xl bg-ink-deep text-on-dark ring-1 ring-white/10"
       aria-label="Agents at work"
     >
       <p role="status" aria-atomic="true" className="sr-only">
@@ -120,7 +120,7 @@ export default function AgentTrail({ events, compact = false }: AgentTrailProps)
             Done
           </span>
         ) : (
-          <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-widest text-fog uppercase">
+          <span className="rounded-full bg-surface/10 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-widest text-fog uppercase">
             Queued
           </span>
         )}
@@ -140,13 +140,13 @@ export default function AgentTrail({ events, compact = false }: AgentTrailProps)
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="flex items-center gap-1.5 font-semibold text-paper">
+                  <p className="flex items-center gap-1.5 font-semibold text-on-dark">
                     <Icon size={15} className="text-teal" aria-hidden="true" />
                     {event.name}
                   </p>
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tracking-widest uppercase ${
-                      event.kind === 'agent' ? 'bg-teal/15 text-teal' : 'bg-white/10 text-fog'
+                      event.kind === 'agent' ? 'bg-teal/15 text-teal' : 'bg-surface/10 text-fog'
                     }`}
                   >
                     {event.kind === 'agent' ? 'Agent' : 'Rules · no AI'}
@@ -161,7 +161,7 @@ export default function AgentTrail({ events, compact = false }: AgentTrailProps)
                 {!compact && (
                   <p className="mt-0.5 text-xs text-fog">{event.detail}</p>
                 )}
-                <p className="mt-1 font-mono text-xs leading-relaxed text-paper/85">
+                <p className="mt-1 font-mono text-xs leading-relaxed text-on-dark/85">
                   {working ? event.activity : (event.result ?? event.activity)}
                 </p>
               </div>

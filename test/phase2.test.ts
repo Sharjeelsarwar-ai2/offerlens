@@ -13,7 +13,7 @@ import { checkField } from '../src/ai/evidence';
 import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/analyses';
 import { compareOffers } from '../src/agents/compare';
 import { lookupFact } from '../src/agents/qa';
-import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep } from '../src/ai/activity';
+import { AgentTrail, pipelineStepPlan, comparisonStep, qaAgentStep, qaLookupStep, deepDiveStep, idlePlanEvents } from '../src/ai/activity';
 import { extractTextFromFile, getFileKind, MAX_FILE_BYTES } from '../src/ai/upload';
 import type { RiskFlag } from '../src/core/rubric';
 
@@ -568,6 +568,25 @@ test('trail: snapshots are copies — later mutations do not rewrite history', (
   trail.start('extractor', 'Reading…');
   eq(before[0].status, 'queued');
   eq(trail.snapshot()[0].status, 'working');
+});
+test('idle plan: all six agents + the rules check, queued, in order', () => {
+  const idle = idlePlanEvents();
+  eq(idle.map((e) => e.id).join(','), 'extractor,verifier,risk,comparison,qa,deepdive');
+  eq(idle.every((e) => e.status === 'queued'), true);
+  eq(idle.every((e) => e.startedAt === null && e.finishedAt === null), true);
+  eq(idle.every((e) => e.result === null), true);
+});
+test('idle plan: only the risk check is a check — the rest are agents', () => {
+  const idle = idlePlanEvents();
+  const risk = idle.find((e) => e.id === 'risk');
+  eq(risk?.kind, 'check');
+  ok(risk?.name.includes('no AI') ?? false, 'risk row says no AI');
+  eq(idle.filter((e) => e.kind === 'agent').length, 5);
+});
+test('idle plan: no routing claim before a run — no on-device/cloud label', () => {
+  const idle = idlePlanEvents();
+  ok(idle.every((e) => !/On device|Cloud/.test(e.name)), 'no run location is named yet');
+  eq(idle[0].name, 'Extractor');
 });
 
 console.log('File upload — text is read on the device, never sent (PDF/DOCX parsing is browser-checked)');

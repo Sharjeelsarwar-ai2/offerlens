@@ -68,7 +68,7 @@ export default function Dashboard() {
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-lg border border-line bg-white p-4">
+          <div key={tile.label} className="rounded-lg border border-line bg-surface p-4">
             <p className="font-display text-4xl font-bold tracking-tight">{rows === null ? '—' : tile.value}</p>
             <p className="mt-1 text-sm text-muted">{tile.label}</p>
           </div>
@@ -81,7 +81,7 @@ export default function Dashboard() {
       <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">Latest first</h2>
       {rows === null && !error && <p className="mt-3 text-muted">Loading…</p>}
       {rows !== null && rows.length === 0 && (
-        <div className="mt-3 rounded-lg border border-line bg-white p-6 text-center">
+        <div className="mt-3 rounded-lg border border-line bg-surface p-6 text-center">
           <p className="text-ink-soft">No saved analyses yet — run your first analysis.</p>
           <Link
             to="/"
@@ -102,8 +102,8 @@ export default function Dashboard() {
               year: 'numeric',
             });
             return (
-              <li key={row.id} className="rounded-lg border border-line bg-white">
-                <Link to={`/history/${row.id}`} className="block p-4 hover:bg-paper">
+              <li key={row.id} className="rounded-lg border border-line bg-surface">
+                <Link to={`/history/${row.id}`} className="block p-4 hover:bg-bg">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="font-medium">
                       {row.company ?? 'Not stated'}
@@ -121,7 +121,7 @@ export default function Dashboard() {
         </ul>
       )}
       {rows !== null && rows.length > 5 && (
-        <Link to="/history" className="mt-4 inline-block text-sm text-accent underline underline-offset-2">
+        <Link to="/history" className="mt-4 inline-block text-sm text-accent-text underline underline-offset-2">
           View all
         </Link>
       )}
