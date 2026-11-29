@@ -160,7 +160,7 @@ export default function AgentTrail({ events, compact = false, onFold }: AgentTra
         : `${events.length} steps queued.`;
 
   return (
-    <section aria-label="Agents at work" className="text-ink">
+    <section aria-label="Agents at work" className="rail-fade-in text-ink">
       <p role="status" aria-atomic="true" className="sr-only">
         {statusText}
       </p>
@@ -190,7 +190,7 @@ export default function AgentTrail({ events, compact = false, onFold }: AgentTra
               onClick={onFold}
               aria-label="Collapse agents panel"
               title="Collapse agents panel"
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white lg:flex"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors duration-200 hover:bg-white/20 lg:flex"
             >
               <PanelRightClose size={16} aria-hidden="true" />
             </button>

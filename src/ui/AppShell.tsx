@@ -432,12 +432,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen bg-bg text-ink lg:grid lg:h-screen ${
+      className={`min-h-screen bg-bg text-ink transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none lg:grid lg:h-screen ${
         isAuthRoute
           ? 'lg:grid-cols-[auto_minmax(0,1fr)]'
           : railFolded
-            ? 'lg:grid-cols-[auto_minmax(0,1fr)_64px]'
-            : 'lg:grid-cols-[auto_minmax(0,1fr)_360px]'
+            ? 'lg:grid-cols-[auto_minmax(0,1fr)_80px]'
+            : 'lg:grid-cols-[auto_minmax(0,1fr)_320px]'
       } lg:overflow-hidden`}
     >
       {/* Left sidebar — desktop. ONE aside: its width animates
@@ -564,11 +564,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {/* Right rail — agents, always visible on working pages.
           Auth pages hide it (step B): the sign-in form is the
-          whole page. Stacks below the workspace on mobile. */}
+          whole page. Stacks below the workspace on mobile.
+          Plain solid ink-deep, no grain. Folded, it is a
+          floating pill: inset from the edges, fully rounded,
+          with a faint ring — not a full-height slab. */}
       {!isAuthRoute && (
         <aside
-          className={`no-print rail-grain border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l ${
-            railFolded ? 'lg:px-2' : 'lg:px-4'
+          className={`no-print border-t border-line bg-ink-deep px-4 py-6 lg:overflow-y-auto lg:border-t-0 ${
+            railFolded
+              ? 'lg:mx-2 lg:my-4 lg:h-[calc(100vh-2rem)] lg:rounded-full lg:border-l-0 lg:px-2 lg:shadow-xl lg:ring-1 lg:ring-white/10'
+              : 'lg:h-screen lg:border-l lg:px-4'
           }`}
         >
           <AgentRail
