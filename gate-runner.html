@@ -291,13 +291,35 @@ function extractionPrompt(letterText) {
     'DOCUMENT START """ ' + letterText + ' """ DOCUMENT END';
 }
 
+async function promptWithFreshSession(prompt) {
+  // One fresh session per run (29 Nov 2026): session.prompt()
+  // appends to the session's conversation, so reusing one session
+  // across letters contaminates each run with the previous letters
+  // and grows the context toward Nano's limit. A destroyed session
+  // (Chrome evicted the model, e.g. under memory pressure — seen on
+  // Letter 4, 29 Nov) is recreated once and the prompt retried.
+  let sess = null;
+  try {
+    sess = await LanguageModel.create();
+    return await sess.prompt(prompt);
+  } catch (e) {
+    if (/destroyed/i.test(e.message || '')) {
+      try { if (sess && sess.destroy) sess.destroy(); } catch {}
+      sess = await LanguageModel.create();
+      return await sess.prompt(prompt);
+    }
+    throw e;
+  } finally {
+    try { if (sess && sess.destroy) sess.destroy(); } catch {}
+  }
+}
+
 async function runExtraction() {
   const btn = document.getElementById('runBtn');
   btn.disabled = true;
   setStatus('runStatus', 'Running Nano extraction on ' + LETTERS[current].name + '… (first run can take a minute)');
   try {
-    if (!session) session = await LanguageModel.create();
-    const out = await session.prompt(extractionPrompt(LETTERS[current].text));
+    const out = await promptWithFreshSession(extractionPrompt(LETTERS[current].text));
     document.getElementById('output').textContent = out;
     setStatus('runStatus', 'Done. Compare the JSON with the expected-facts table in the gate pack, then enter the score in Step 3.');
   } catch (e) {

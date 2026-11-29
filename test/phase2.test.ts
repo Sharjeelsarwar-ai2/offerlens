@@ -550,6 +550,35 @@ test('unevidenced candidate is dropped', () => {
   eq(merged.pay_amount.value, 120000);
   eq(merged.pay_amount.candidates.length, 1);
 });
+test('merge repairs paraphrased evidence with the real letter sentence', () => {
+  const facts = emptyFacts();
+  facts.role = {
+    value: 'Junior AI Engineer',
+    evidence: 'The candidate will serve as Junior AI Engineer.',
+    status: 'unverified',
+    candidates: [{ value: 'Junior AI Engineer', evidence: 'The candidate will serve as Junior AI Engineer.', chunk: 1 }],
+  };
+  const merged = mergeChunks([facts], CLEAN_LETTER);
+  eq(merged.role.value, 'Junior AI Engineer');
+  ok(merged.role.evidence !== null && CLEAN_LETTER.includes(merged.role.evidence), 'evidence is the real letter sentence');
+});
+test('merge repairs a value with no evidence at all', () => {
+  const merged = mergeChunks([chunkFactsFor(120000, null, 1)], mergeLetter);
+  eq(merged.pay_amount.value, 120000);
+  eq(merged.pay_amount.evidence, 'Your starting salary will be Rs 120,000 per month.');
+});
+test('merge keeps an unrepairable value as unverified instead of dropping it', () => {
+  const facts = emptyFacts();
+  facts.role = {
+    value: 'Chief Wizard Officer',
+    evidence: 'The candidate will serve as Chief Wizard Officer.',
+    status: 'unverified',
+    candidates: [{ value: 'Chief Wizard Officer', evidence: 'The candidate will serve as Chief Wizard Officer.', chunk: 1 }],
+  };
+  const merged = mergeChunks([facts], CLEAN_LETTER);
+  eq(merged.role.value, 'Chief Wizard Officer', 'value kept for verification to adjudicate');
+  eq(merged.role.status, 'unverified');
+});
 test('chunkLetter splits long letters on paragraphs', () => {
   const para = 'Sentence one. Sentence two. ';
   const long = Array.from({ length: 400 }, () => para).join('\n\n');
@@ -1076,20 +1105,27 @@ test('on-device: unparseable output twice still fails honestly, not silently', a
   ok(caught instanceof EmptyExtractionError, 'throws EmptyExtractionError');
   eq(calls, 4, 'main + simple-prompt retry, then the same again on the whole-run retry');
 });
-test('on-device: values whose evidence fails the quote check count as empty', async () => {
+test('on-device: correct values with paraphrased evidence are repaired, not dropped', async () => {
   let calls = 0;
   const fake = async () => {
     calls += 1;
     return BAD_EVIDENCE_JSON;
   };
-  let caught: unknown = null;
-  try {
-    await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: fake });
-  } catch (e) {
-    caught = e;
-  }
-  ok(caught instanceof EmptyExtractionError, 'throws EmptyExtractionError');
-  eq(calls, 2, 'one automatic retry, then fail');
+  const result = await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: fake });
+  eq(calls, 1, 'no empty retry — the values were repaired');
+  eq(result.facts.role.value, 'Junior AI Engineer', 'role repaired');
+  eq(result.facts.company.value, 'BrightPath Technologies', 'company repaired');
+  ok(result.facts.role.evidence !== null && CLEAN_LETTER.includes(result.facts.role.evidence), 'repaired evidence is a real letter sentence');
+});
+test('on-device: values with null evidence are repaired from the letter', async () => {
+  const noEvidence = JSON.stringify({
+    role: { value: 'Junior AI Engineer', evidence: null, status: 'unverified', candidates: [] },
+    pay_amount: { value: 120000, evidence: null, status: 'unverified', candidates: [] },
+  });
+  const result = await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: async () => noEvidence });
+  eq(result.facts.role.value, 'Junior AI Engineer');
+  eq(result.facts.pay_amount.value, 120000);
+  ok(result.facts.role.evidence !== null && CLEAN_LETTER.includes(result.facts.role.evidence), 'role evidence repaired');
 });
 test('cloud: an empty extraction is returned as-is — the cloud path is untouched', async () => {
   let calls = 0;

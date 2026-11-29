@@ -6,7 +6,7 @@ import {
   AGENT_MODEL_ID,
   type InferenceSource,
 } from './engine';
-import { checkField, emptyEvidenceField, normalizeText } from './evidence';
+import { checkField, digitsOf, emptyEvidenceField, normalizeText } from './evidence';
 
 /**
  * Step 3 — on-device extraction, built after the Day-1 gate passed
@@ -270,7 +270,9 @@ function normalizeCandidates(raw: unknown, chunk: number): EvidenceField {
   const evidence = typeof obj.evidence === 'string' && obj.evidence.trim() ? obj.evidence.trim() : null;
   field.value = value;
   field.evidence = evidence;
-  if (value !== null && evidence !== null) {
+  // A value with no evidence is still a candidate: the merge tries
+  // evidence repair (below) before deciding what to do with it.
+  if (value !== null) {
     field.candidates = [{ value, evidence, chunk }];
   }
   return field;
@@ -297,7 +299,11 @@ export function parseExtractionJson(text: string, chunk: number): ExtractedFacts
         status: 'unverified',
         candidates: [],
       };
-      if (coerced.value !== null && coerced.evidence !== null) {
+      // A value with no evidence is still a candidate: the merge
+      // tries evidence repair (below) before deciding what to do
+      // with it — dropping it here is what made correct Nano values
+      // vanish (29 Nov 2026, Hasnain's on-device run).
+      if (coerced.value !== null) {
         coerced.candidates = [{ value: coerced.value, evidence: coerced.evidence, chunk }];
       }
       // Preserve any candidates the model supplied.
@@ -307,7 +313,7 @@ export function parseExtractionJson(text: string, chunk: number): ExtractedFacts
             const cc = c as Record<string, unknown>;
             const cv = coerceValue(name, cc.value);
             const ce = typeof cc.evidence === 'string' && cc.evidence.trim() ? cc.evidence.trim() : null;
-            if (cv !== null && ce !== null) coerced.candidates.push({ value: cv, evidence: ce, chunk });
+            if (cv !== null) coerced.candidates.push({ value: cv, evidence: ce, chunk });
           }
         }
       }
@@ -343,45 +349,134 @@ function valuesAgree(a: unknown, b: unknown): boolean {
   return false;
 }
 
+/** Split a letter into sentences (line breaks, then . ! ? boundaries). */
+function splitSentences(letter: string): string[] {
+  return letter
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+/** Significant tokens of a value: words over 2 letters, plus any pure number (dates and amounts matter). */
+function repairTokens(value: unknown): string[] {
+  const str = typeof value === 'string' ? value : String(value);
+  return normalizeText(str)
+    .split(' ')
+    .filter((w) => w.length > 2 || /^\d+$/.test(w));
+}
+
+/**
+ * Evidence repair (29 Nov 2026, Hasnain's on-device run): find the
+ * letter sentence that states this value. Gemini Nano often returns
+ * the RIGHT value with a paraphrased quote — the gate runner proves
+ * it on the same letter — and the quote check used to drop the value
+ * outright, so a correct extraction came back as an empty sheet.
+ * The repair finds the real sentence; the caller re-runs the quote
+ * check with that sentence as evidence, so a repaired value is held
+ * to the exact same standard as one the model quoted correctly.
+ * Returns the sentence, or null when no sentence states the value.
+ */
+export function repairEvidence(field: FieldName, value: unknown, letter: string): string | null {
+  if (value === null || value === undefined) return null;
+  const sentences = splitSentences(letter);
+  if (sentences.length === 0) return null;
+  if (field === 'pay_amount' || field === 'hours_per_week') {
+    const digits = digitsOf(String(value));
+    if (!digits) return null;
+    for (const s of sentences) {
+      if (digitsOf(s).includes(digits)) return s;
+    }
+    return null;
+  }
+  if (field === 'is_unpaid') {
+    const pattern =
+      value === true
+        ? /\b(unpaid|without pay|no pay)\b/i
+        : /\b(salary|paid|pay|rs|per month|per week)\b/i;
+    for (const s of sentences) {
+      if (pattern.test(s)) return s;
+    }
+    return null;
+  }
+  const tokens = repairTokens(value);
+  if (tokens.length === 0) return null;
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const s of sentences) {
+    const norm = ` ${normalizeText(s)} `;
+    const found = tokens.filter((t) => norm.includes(` ${t} `)).length;
+    const score = found / tokens.length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = s;
+    }
+  }
+  return bestScore >= 0.6 ? best : null;
+}
+
 /**
  * Merge per-chunk results (guide Step 3): (a) all agree → one value,
  * all quotes kept; (b) formatting-only difference → not a conflict;
- * (c) a candidate whose evidence fails the quote-check is dropped;
- * (d) two or more different, evidenced values remain → pick none:
+ * (c) a candidate whose evidence fails the quote check is repaired
+ * first (repairEvidence above) and only then dropped; (d) two or
+ * more different, evidenced values remain → pick none:
  * value null, status needs_review. Never first-wins.
+ *
+ * A value no candidate can evidence is NOT dropped here any more:
+ * it is kept as unverified for verification to adjudicate — the
+ * verification pass re-runs the quote check and drops it with a
+ * reason if it is really wrong. Dropping it at merge time made a
+ * correct on-device extraction look like an empty letter (29 Nov
+ * 2026) and hid the value from the progressive sheet as well.
  */
 export function mergeChunks(chunkFacts: ExtractedFacts[], letter: string): ExtractedFacts {
   const merged = emptyFacts();
   for (const name of FIELD_NAMES) {
-    const candidates: { value: unknown; evidence: string; chunk: number }[] = [];
+    const trusted: { value: unknown; evidence: string; chunk: number }[] = [];
+    const untrusted: { value: unknown; evidence: string | null; chunk: number }[] = [];
+    const consider = (value: unknown, evidence: string | null, chunk: number): void => {
+      if (value === null) return;
+      const checked = checkField(name, { value, evidence, status: 'unverified', candidates: [] }, letter);
+      if (checked.field.value !== null && checked.field.evidence) {
+        trusted.push({ value: checked.field.value, evidence: checked.field.evidence, chunk });
+        return;
+      }
+      const repaired = repairEvidence(name, value, letter);
+      if (repaired) {
+        const rechecked = checkField(name, { value, evidence: repaired, status: 'unverified', candidates: [] }, letter);
+        if (rechecked.field.value !== null && rechecked.field.evidence) {
+          trusted.push({ value: rechecked.field.value, evidence: rechecked.field.evidence, chunk });
+          return;
+        }
+      }
+      untrusted.push({ value, evidence, chunk });
+    };
     for (const facts of chunkFacts) {
       const field = facts[name];
-      for (const c of field.candidates) {
-        if (c.value === null || c.evidence === null) continue;
-        const checked = checkField(name, { value: c.value, evidence: c.evidence, status: 'unverified', candidates: [] }, letter);
-        if (checked.field.value !== null) {
-          candidates.push({ value: checked.field.value, evidence: checked.field.evidence as string, chunk: c.chunk });
-        }
-      }
-      // A chunk that returned a value without candidates (should not
-      // happen) is still checked the same way.
-      if (field.candidates.length === 0 && field.value !== null && field.evidence) {
-        const checked = checkField(name, field, letter);
-        if (checked.field.value !== null) {
-          candidates.push({ value: checked.field.value, evidence: checked.field.evidence as string, chunk: 1 });
-        }
+      if (field.candidates.length > 0) {
+        for (const c of field.candidates) consider(c.value, c.evidence, c.chunk);
+      } else if (field.value !== null) {
+        // A chunk that returned a value without candidates (should
+        // not happen) is considered the same way.
+        consider(field.value, field.evidence, 1);
       }
     }
-    if (candidates.length === 0) {
-      merged[name] = emptyEvidenceField();
+    if (trusted.length === 0) {
+      if (untrusted.length === 0) {
+        merged[name] = emptyEvidenceField();
+      } else {
+        const first = untrusted[0];
+        merged[name] = { value: first.value, evidence: first.evidence, status: 'unverified', candidates: untrusted };
+      }
       continue;
     }
-    const first = candidates[0];
-    const allAgree = candidates.every((c) => valuesAgree(c.value, first.value));
+    const first = trusted[0];
+    const allAgree = trusted.every((c) => valuesAgree(c.value, first.value));
     if (allAgree) {
       // Dedupe identical evidence, keep every distinct quote.
       const seen = new Set<string>();
-      const kept = candidates.filter((c) => {
+      const kept = trusted.filter((c) => {
         const key = normalizeText(c.evidence);
         if (seen.has(key)) return false;
         seen.add(key);
@@ -389,7 +484,7 @@ export function mergeChunks(chunkFacts: ExtractedFacts[], letter: string): Extra
       });
       merged[name] = { value: first.value, evidence: first.evidence, status: 'unverified', candidates: kept };
     } else {
-      merged[name] = { value: null, evidence: null, status: 'needs_review', candidates };
+      merged[name] = { value: null, evidence: null, status: 'needs_review', candidates: trusted };
     }
   }
   return merged;
@@ -425,6 +520,17 @@ export interface ExtractFactsOverrides {
  * returning a false result. Cloud is untouched by this: its own
  * Flash → Flash-Lite fallback already covers its failures, and an
  * empty cloud extraction is returned as-is.
+ *
+ * Evidence repair (29 Nov 2026, second half of the same fix):
+ * before counting a run empty, the merge now REPAIRS paraphrased
+ * evidence — it finds the letter sentence that states the value and
+ * re-checks with that — and keeps an unrepairable value as
+ * unverified for verification to adjudicate, instead of dropping it.
+ * The gate runner proves Nano returns the right values on these
+ * letters; the quote check was discarding them for sloppy quotes.
+ * Verification still runs the quote check and drops what is really
+ * wrong, with a reason — the guard did not move, only the merge
+ * stopped doing verification's job early.
  */
 export async function extractFacts(
   letter: string,
@@ -491,6 +597,14 @@ export async function extractFacts(
         } catch {
           partial = true;
           chunkFacts.push(emptyFacts());
+          // The raw output is the only evidence for WHY the parse
+          // failed (fences, truncation, conversational text) — log
+          // it truncated so the next failure is diagnosable instead
+          // of a black box (29 Nov 2026, Hasnain's on-device run).
+          console.warn(
+            `[OfferLens] chunk ${chunkIndex} did not parse twice; raw model output (first 1500 chars):`,
+            text.slice(0, 1500),
+          );
         }
       }
     }
@@ -502,6 +616,13 @@ export async function extractFacts(
     onProgress?.({ chunk: 1, chunks: chunks.length, phase: 'empty_retry' });
     ({ facts, partial } = await runExtractionOnce());
     if (isEmptyExtraction(facts)) {
+      // Log the shape of the failure before throwing: with evidence
+      // repair in the merge, an empty result now means the model
+      // really returned nothing usable (all null, unparseable, or
+      // values no letter sentence states) — not a quote-check loss.
+      console.warn(
+        `[OfferLens] on-device extraction empty after retry — 0 usable fields, ${chunks.length} chunk(s), partial=${partial}.`,
+      );
       throw new EmptyExtractionError();
     }
   }
