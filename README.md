@@ -188,12 +188,12 @@ sequenceDiagram
 ```
 ## 3. Five-Stage Progressive Pipeline
 
-OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in seconds—without making you stare at a blank loading spinner or trusting unverified AI guesses.
+OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in seconds—automatically running **on-device via Gemini Nano 4** by default, or seamlessly falling back to **consent-gated Cloud AI** in Stages 2 & 3 when local Nano is unavailable.
 
 ```mermaid
 flowchart LR
-    S1["<b>1. Local Parse</b><br/>PDF • DOCX • TXT<br/><i>Browser Memory</i>"] --> S2["<b>2. Structured Extract</b><br/>Gemini Nano 4<br/><i>Rule-Guided JSON</i>"]
-    S2 --> S3["<b>3. 2-Pass Verify</b><br/>Code Quote-Check<br/><i>+ Sentence Snap</i>"]
+    S1["<b>1. Local Parse</b><br/>PDF • DOCX • TXT<br/><i>Browser Memory</i>"] --> S2["<b>2. Hybrid Extract</b><br/>Gemini Nano 4 (Local)<br/><i>or Cloud (w/ Consent)</i>"]
+    S2 --> S3["<b>3. 2-Pass Verify</b><br/>Code Quote-Check<br/><i>+ Hybrid Re-Anchor</i>"]
     S3 --> S4["<b>4. Risk & HR Engine</b><br/>Deterministic Code<br/><i>Zero AI Guesswork</i>"]
     S4 --> S5["<b>5. Progressive UI</b><br/>Instant 'Checking…'<br/><i>→ Verified Sheet</i>"]
 
@@ -208,20 +208,20 @@ flowchart LR
 
 | Stage & Module | Engine / Runtime | What Happens (Plain English) | Verifiable Guarantee |
 | :--- | :--- | :--- | :--- |
-| **1️⃣ Local Ingestion**<br>`src/ai/upload` | **Browser Sandbox**<br>*(100% Client-Side)* | Paste text or upload `.pdf`, `.docx`, or `.txt`. Files are read directly inside your browser and placed in the editor for review before anything runs. | **Zero File Uploads:** Your raw document never touches a server. |
-| **2️⃣ Rule-Guided Extraction**<br>`src/ai/extraction` | **Gemini Nano 4**<br>*(or Consent Cloud)* | Extracts role, pay, hours, dates, probation, notice, bonds, and certificates using strict rules—resolving full dates with year and calculating exact duration. | **No Hallucinations:** Explicit negatives (*"Unpaid"*) stay distinct from missing fields (`"Not stated"`). |
-| **3️⃣ Two-Pass Verification**<br>`src/ai/evidence`<br>`src/agents/verify` | **Code Quote-Check**<br>+ **Model Alignment** | Every extracted fact is checked against your letter—first by exact substring code, then by a verification pass that snaps paraphrased quotes to the exact sentence. | **Evidence or Flagged:** Unverified claims are marked `Unverified` (never invented); conflicts show `Needs review`. |
+| **1️⃣ Local Ingestion**<br>`src/ai/upload` | **Browser Sandbox**<br>*(100% Client-Side)* | Paste text or upload `.pdf`, `.docx`, or `.txt`. Files are parsed directly inside browser memory and placed in the editor for review before any AI runs. | **Zero File Uploads:** Your raw document never touches a storage server. |
+| **2️⃣ Hybrid Extraction**<br>`src/ai/extraction` | **Gemini Nano 4 (Local)**<br>*or* **Firebase AI Logic (Cloud)** | Runs **on-device by default**; if Nano is unavailable and you approve, runs via **Firebase AI Logic**. Extracts role, pay, hours, dates, probation, notice, bonds, and certificates under strict rules. | **No Hallucinations:** Explicit negatives (*"Unpaid"*) stay distinct from missing fields (`"Not stated"`). |
+| **3️⃣ Two-Pass Verification**<br>`src/ai/evidence`<br>`src/agents/verify` | **Code Quote-Check**<br>+ **Hybrid Model Pass** | Every extracted fact is checked against your letter—first by exact substring code, then by a model pass (local or consented cloud) that snaps paraphrased quotes to the exact sentence. | **Evidence or Flagged:** Unverified claims are marked `Unverified` (never invented); conflicts show `Needs review`. |
 | **4️⃣ Risk & HR Synthesis**<br>`src/core/` | **Deterministic TypeScript**<br>*(Pure Code Rules)* | Evaluates verified facts against employment & internship risk rules (unpaid work, bonds, asymmetric notice, missing certificates) and writes HR questions. | **100% Deterministic:** No AI model ever scores risk—pure auditable code does. |
 | **5️⃣ Progressive Rendering**<br>`src/ui/` | **React 19 UI**<br>*(Non-Blocking Stream)* | Displays your extracted fact sheet the instant Stage 2 finishes in a live `"checking…"` state, then smoothly upgrades each row as Stage 3 verification completes. | **Sub-Second Feedback:** You read facts immediately while verification finishes in real time. |
 
 > [!NOTE]
-> **Why Two-Pass Verification Matters:** Standard AI summarizers silently drop awkward clauses or invent plausible-sounding numbers. OfferLens locks every fact to a verbatim sentence receipt—if the letter doesn't say it, the UI proves it.
+> **Why Two-Pass Verification Matters:** Standard AI summarizers silently drop awkward clauses or invent plausible-sounding numbers. Whether running locally on **Gemini Nano 4** or via **consented Cloud fallback**, OfferLens locks every fact to a verbatim sentence receipt—if the letter doesn't say it, the UI proves it.
 
 <details>
 <summary><b>⚡ Deep Dive: Traditional AI Wrappers vs. OfferLens Progressive Architecture</b></summary>
 
-- **Traditional AI Apps (Blocking):** Upload file → wait 15–30 seconds on a spinner → get a single unverified summary paragraph where hallucinated numbers look identical to real ones.
-- **OfferLens (Progressive & Verifiable):** Local parse in milliseconds → structured sheet renders immediately (`"checking…"`) → deterministic quote-matcher locks every claim to exact letter text → pure-code rubric flags risks with receipts.
+- **Traditional AI Apps (Blocking & Cloud-Only):** Force cloud upload → wait 15–30 seconds on a spinner → return a single unverified summary paragraph where hallucinated numbers look identical to real ones.
+- **OfferLens (Hybrid, Progressive & Verifiable):** Local parse in milliseconds → on-device Nano extraction (or explicit opt-in cloud fallback) → structured sheet renders immediately (`"checking…"`) → deterministic quote-matcher locks every claim to exact letter text → pure-code rubric flags risks with receipts.
 
 </details>
 
