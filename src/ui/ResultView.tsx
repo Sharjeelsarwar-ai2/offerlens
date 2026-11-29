@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy, Printer } from 'lucide-react';
+import { Check, Copy, Loader2, Printer } from 'lucide-react';
 import { FIELD_NAMES, type ExtractedFacts, type FieldName, type FieldStatus } from '../ai/extract';
 import { formatValue } from './fieldValue';
 import { explainFlag } from '../agents/deepdive';
 import { deepDiveStep, AgentTrail } from '../ai/activity';
 import type { AgentEvent } from '../ai/activity';
 import AgentTrailPanel from './AgentTrail';
+import DeepDivePanel from './DeepDivePanel';
 import type { RiskFlag } from '../core/rubric';
 import type { VerificationSummary } from '../agents/verify';
 
@@ -85,6 +86,13 @@ export interface ResultViewProps {
    * flags/questions.
    */
   checking?: boolean;
+  /**
+   * Preview-only seed (screenshot verification): initial deep-dive
+   * state, so the button / working / answered states can be shown
+   * without a live model call. Never set by the live page.
+   */
+  initialDeepDive?: Record<string, { text?: string; loading?: boolean; error?: string }>;
+  initialDeepDiveEvents?: Record<string, AgentEvent[]>;
 }
 
 export default function ResultView({
@@ -99,9 +107,15 @@ export default function ResultView({
   dateLabel,
   actions,
   checking,
+  initialDeepDive,
+  initialDeepDiveEvents,
 }: ResultViewProps) {
-  const [deepDive, setDeepDive] = useState<Record<string, { text?: string; loading?: boolean; error?: string }>>({});
-  const [deepDiveEvents, setDeepDiveEvents] = useState<Record<string, AgentEvent[]>>({});
+  const [deepDive, setDeepDive] = useState<Record<string, { text?: string; loading?: boolean; error?: string }>>(
+    initialDeepDive ?? {},
+  );
+  const [deepDiveEvents, setDeepDiveEvents] = useState<Record<string, AgentEvent[]>>(
+    initialDeepDiveEvents ?? {},
+  );
   const [copied, setCopied] = useState(false);
 
   const highFlags = flags.filter((f) => f.severity === 'high');
@@ -153,43 +167,59 @@ export default function ResultView({
       <div className="mt-5">
         <h3 className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{title}</h3>
         <ul className="mt-2 space-y-3">
-          {group.map((flag) => (
-            <li key={flag.rule} className={`rounded-lg border border-line bg-surface-raised p-4 shadow-soft ${spine}`}>
-              <p className="font-medium">{flag.rule}</p>
-              <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
-                {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
-              </p>
-              <p className="mt-2 text-sm text-ink-soft">Ask HR: {flag.question}</p>
-              {flag.severity === 'high' && (
-                <div className="mt-3">
-                  {deepDiveEvents[flag.rule]?.length ? (
-                    <div className="mb-3">
-                      <AgentTrailPanel events={deepDiveEvents[flag.rule]} compact />
-                    </div>
-                  ) : null}
-                  {deepDive[flag.rule]?.text ? (
-                    <div className="rounded-md border border-line bg-bg p-3 text-sm">
-                      <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-                        Deep-dive agent — plain-language explanation
-                      </p>
-                      <p className="mt-2 whitespace-pre-line text-ink-soft">{deepDive[flag.rule]?.text}</p>
-                    </div>
-                  ) : deepDive[flag.rule]?.error ? (
-                    <p className="text-sm text-muted">{deepDive[flag.rule]?.error}</p>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={deepDive[flag.rule]?.loading}
-                      onClick={() => void handleDeepDive(flag)}
-                      className="rounded-full border border-line bg-surface px-3 py-2.5 text-sm hover:border-accent-text disabled:opacity-50"
-                    >
-                      {deepDive[flag.rule]?.loading ? 'Deep-dive agent is working…' : 'Ask the Deep-dive agent — sends only this clause and the facts'}
-                    </button>
-                  )}
-                </div>
-              )}
+          {group.map((flag) => {
+            const dd = deepDive[flag.rule];
+            const ddEvents = deepDiveEvents[flag.rule];
+            return (
+            // The <li> is a plain wrapper now (29 Nov 2026): the flag
+            // card keeps the border + spine, and the working trail
+            // and the deep-dive answer sit BELOW it as full-width
+            // siblings — never cramped inside the card.
+            <li key={flag.rule} className="space-y-3">
+              <div className={`rounded-lg border border-line bg-surface-raised p-4 shadow-soft ${spine}`}>
+                <p className="font-medium">{flag.rule}</p>
+                <p className="mt-1 border-l-2 border-amber/60 pl-3 font-mono text-[13px] leading-relaxed text-ink-soft">
+                  {flag.quote ? `"${flag.quote}"` : 'Not stated in the letter'}
+                </p>
+                <p className="mt-2 text-sm text-ink-soft">Ask HR: {flag.question}</p>
+                {flag.severity === 'high' && (
+                  <div className="mt-3">
+                    {dd?.error ? (
+                      <p className="text-sm text-muted">{dd.error}</p>
+                    ) : !dd?.text ? (
+                      // Solid action pill in both modes (29 Nov 2026):
+                      // the old quiet surface button washed out
+                      // against the card. The working state is the
+                      // same solid pill with a spinner — never dimmed
+                      // to 50%, so it stays readable while it runs.
+                      <button
+                        type="button"
+                        disabled={dd?.loading}
+                        onClick={() => void handleDeepDive(flag)}
+                        className="flex items-center gap-1.5 rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover disabled:cursor-wait motion-safe:active:scale-[0.98]"
+                      >
+                        {dd?.loading ? (
+                          <>
+                            <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                            Deep-dive agent is working…
+                          </>
+                        ) : (
+                          'Ask the Deep-dive agent — sends only this clause and the facts'
+                        )}
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+              {ddEvents?.length ? (
+                <AgentTrailPanel events={ddEvents} compact />
+              ) : null}
+              {dd?.text ? (
+                <DeepDivePanel flag={flag} text={dd.text} />
+              ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
     );
