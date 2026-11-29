@@ -95,33 +95,33 @@ Critical terms—actual pay, weekly hours, extendable probation, asymmetric noti
 | **⚖️ 4. Deterministic Code Rules Score Risk (Not AI)** | **No LLM scores risk.** A pure TypeScript rubric (`src/core/`) evaluates only verified facts so identical inputs produce identical, auditable flags every single time. |
 
 > [!IMPORTANT]
-> **Zero Raw-Letter Persistence & Non-Legal Disclaimer:** OfferLens **never** saves your raw offer letter text to any database—neither locally nor in the cloud. Use the app immediately in **Guest Mode**, or sign in with **Supabase Auth** to store only verified fact sheets, risk flags, and Q&A threads in a private dashboard isolated by **PostgreSQL Row-Level Security (RLS)**. *(OfferLens explains contract terms in plain language; it does not provide legal advice.)*
+> **Zero Raw-Letter Persistence & Non-Legal Disclaimer:** OfferLens **never** saves your raw offer letter text to any database—neither locally nor in the cloud. Use the app instantly in **Guest Mode**, or sign in with **Supabase Auth** to store only verified fact sheets, risk flags, and Q&A threads in a private dashboard isolated by **PostgreSQL Row-Level Security (RLS)**. *(OfferLens explains contract terms in plain language; it does not provide legal advice.)*
 
 ---
 
 ## 2. 60-Second Live Demo Guide (For Judges)
 
-OfferLens is built around **two equal, co-primary AI engines**—**Instant Cloud AI (`Firebase AI Logic`)** for blazing-fast execution on *any* device, and **On-Device AI (`Gemini Nano 4`)** for zero-network local privacy[cite: 5, 6]. Judges can test the full app at **[offerlensai.vercel.app](https://offerlensai.vercel.app)** in under 60 seconds on **any laptop or browser**:
+OfferLens is built around **two equal, co-primary AI engines**—**Instant Cloud AI (`Firebase AI Logic`)** for blazing-fast execution on *any* device, and **On-Device AI (`Gemini Nano 4`)** for zero-network local privacy. Judges can test the full app at **[offerlensai.vercel.app](https://offerlensai.vercel.app)** in under 60 seconds on **any laptop or browser**:
 
 <table>
   <tr>
     <td width="50%" valign="top" align="left">
       <h4>☁️ Instant Cloud Mode (Recommended for Fast Testing)</h4>
-      <sub><b>Works on any PC, Mac, or low-RAM laptop—no Nano setup required[cite: 22].</b> When local Nano isn't present, OfferLens prompts <b><code>Allow Cloud?</code></b> and runs <b>Firebase AI Logic</b> (<code>gemini-3.5-flash</code> & <code>flash-lite</code>) in seconds with an <b><code>IN_CLOUD</code></b> receipt[cite: 5, 8, 22].</sub>
+      <sub><b>Works on any PC, Mac, or low-RAM laptop—no Nano setup required.</b> When local Nano isn't present, OfferLens prompts <b><code>Allow Cloud?</code></b> and runs <b>Firebase AI Logic</b> (<code>gemini-3.5-flash</code> & <code>flash-lite</code>) in seconds with an <b><code>IN_CLOUD</code></b> receipt.</sub>
     </td>
     <td width="50%" valign="top" align="left">
       <h4>⚡ On-Device Mode (Gemini Nano 4 Local Proof)</h4>
-      <sub><b>Zero-network execution inside Chrome[cite: 3, 5].</b> On Gemini Nano–ready desktops, OfferLens runs locally via <code>only_on_device</code> (even with Wi-Fi turned off) and stamps every fact sheet with an <b><code>ON_DEVICE</code></b> receipt[cite: 6, 8].</sub>
+      <sub><b>Zero-network execution inside Chrome.</b> On Gemini Nano–ready desktops, OfferLens runs locally via <code>only_on_device</code> (even with Wi-Fi turned off) and stamps every fact sheet with an <b><code>ON_DEVICE</code></b> receipt.</sub>
     </td>
   </tr>
 </table>
 
 ```mermaid
 flowchart LR
-    A["🖱️ Click Analyse"] --> B{"🔍 Local Nano Available?"}
-    B -- "No / Low-RAM Device" --> C["🛡️ Consent Gate: Allow Cloud?"]
-    C -- "Click Allow Cloud" --> D["☁️ Firebase AI Logic<br/>Fast Cloud Inference (IN_CLOUD)"]
-    B -- "Yes (Desktop Chrome)" --> E["⚡ Gemini Nano 4<br/>100% Local Inference (ON_DEVICE)"]
+    A["1. Click Analyse"] --> B{"Local Nano Available?"}
+    B -->|No or Low-RAM Device| C{"Consent Gate: Allow Cloud?"}
+    C -->|Click Allow Cloud| D["Firebase AI Logic<br/>Fast Cloud Inference - IN_CLOUD"]
+    B -->|Yes on Desktop Chrome| E["Gemini Nano 4<br/>100% Local Inference - ON_DEVICE"]
 
     style A fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
     style B fill:#1E293B,stroke:#94A3B8,stroke-width:2px,color:#F8FAFC
@@ -134,13 +134,15 @@ flowchart LR
 
 | Time | Demo Stage & Engine | What to Click in the App | What You See Live |
 | :--- | :--- | :--- | :--- |
-| **0:00 – 0:15** | **1. Fast Cloud Extraction**<br>`☁️ Allow Cloud → Firebase AI Logic` | Open **[offerlensai.vercel.app](https://offerlensai.vercel.app)** on *any* device, load the **Risky Sample Letter**, click **Analyse**, and approve **Allow Cloud**[cite: 7, 8, 22]. | Within seconds, **Firebase AI Logic** extracts all 17 fields, verifies verbatim quotes, scores risks via code, and stamps **`IN_CLOUD`**[cite: 8, 9, 10]. |
-| **0:15 – 0:30** | **2. Cloud Clause Deep-Dive**<br>`☁️ gemini-3.5-flash-lite` | Click **Explain Clause** on any High-risk flag (e.g., unpaid internship or missing certificate)[cite: 5, 11]. | Sends *only* the isolated clause (names/PII stripped) to **`gemini-3.5-flash-lite`** for a 3-sentence plain-English breakdown[cite: 11]. |
-| **0:30 – 0:45** | **3. On-Device Offline & Compare**<br>`⚡ Gemini Nano 4` + `⚖️ Code` | *(Optional on Nano desktops)* Turn **Wi-Fi OFF** and re-run **Analyse** for **`ON_DEVICE`** proof—then open **Compare** with **Clean vs. Risky** samples[cite: 3, 8, 16]. | Proves offline local parity, then aligns both offers side-by-side and ranks the winner via **5 deterministic code rules**[cite: 3, 16]. |
-| **0:45 – 0:60** | **4. Grounded Cloud Q&A & RLS**<br>`☁️ gemini-3.5-flash` + `🔒 Supabase` | Open **Ask About This Letter**, ask about an unlisted bonus, then sign in and click **Save to My History**[cite: 13, 17]. | **`gemini-3.5-flash`** refuses to hallucinate (*"That's not in the letter — ask HR"*), adds it to your HR list, and updates your **6 private RLS dashboard metrics**[cite: 14, 17]. |
+| **0:00 – 0:15** | **1. Fast Cloud Extraction**<br>`☁️ Allow Cloud → Firebase AI Logic` | Open **[offerlensai.vercel.app](https://offerlensai.vercel.app)** on *any* device, load the **Risky Sample Letter**, click **Analyse**, and approve **Allow Cloud**. | Within seconds, **Firebase AI Logic** extracts all 17 fields, verifies verbatim quotes, scores risks via code, and stamps **`IN_CLOUD`**. |
+| **0:15 – 0:30** | **2. Cloud Clause Deep-Dive**<br>`☁️ gemini-3.5-flash-lite` | Click **Explain Clause** on any High-risk flag (e.g., unpaid internship or missing certificate). | Sends *only* the isolated clause (names/PII stripped) to **`gemini-3.5-flash-lite`** for a 3-sentence plain-English breakdown. |
+| **0:30 – 0:45** | **3. On-Device Offline & Compare**<br>`⚡ Gemini Nano 4` + `⚖️ Code` | *(Optional on Nano desktops)* Turn **Wi-Fi OFF** and re-run **Analyse** for **`ON_DEVICE`** proof—then open **Compare** with **Clean vs. Risky** samples. | Proves offline local parity, then aligns both offers side-by-side and ranks the winner via **5 deterministic code rules**. |
+| **0:45 – 0:60** | **4. Grounded Cloud Q&A & RLS**<br>`☁️ gemini-3.5-flash` + `🔒 Supabase` | Open **Ask About This Letter**, ask about an unlisted bonus, then sign in and click **Save to My History**. | **`gemini-3.5-flash`** refuses to hallucinate (*"That's not in the letter — ask HR"*), adds it to your HR list, and updates your **6 private RLS dashboard metrics**. |
 
 > [!TIP]
-> **Smart Hardware Adaptation:** OfferLens automatically checks `LanguageModel.availability()`[cite: 7, 8]. If a judge's PC has lower RAM/VRAM or doesn't have Gemini Nano downloaded, OfferLens smoothly guides them to the **Explicit Cloud Consent Prompt (`Allow Cloud`)**—ensuring zero dead-ends while guaranteeing no data ever leaves the browser without permission[cite: 8, 21, 22].
+> **Smart Hardware Adaptation:** OfferLens automatically checks `LanguageModel.availability()`. If a judge's PC has lower RAM/VRAM or doesn't have Gemini Nano downloaded, OfferLens smoothly guides them to the **Explicit Cloud Consent Prompt (`Allow Cloud`)**—ensuring zero dead-ends while guaranteeing no data ever leaves the browser without permission.
+
+---
 
 ## 3. A-to-Z Product Walkthrough & All Features
 
@@ -205,45 +207,45 @@ Firebase AI Logic provides `prefer_on_device`, which silently falls back to clou
 
 ```mermaid
 flowchart TB
-    subgraph Client ["🖥️ Client Browser Sandbox (Zero-Trust Edge)"]
+    subgraph Client["Client Browser Sandbox - Zero-Trust Edge"]
         direction TB
-        IN["📄 Local Ingestion<br/>Paste Text or Parse PDF / DOCX / TXT in Memory"]
-        GATE{"🔍 Capability & Length Probe<br/>Gemini Nano 4 Available?"}
-        NANO["⚡ On-Device Model<br/>Gemini Nano 4 (mode: only_on_device)"]
-        CONSENT{"🛡️ Explicit User Consent<br/>Per-Run Cloud Opt-In?"}
-        ABORT["🛑 Execution Halted<br/>Zero Network Traffic"]
+        IN["Local Ingestion: Paste or Parse PDF, DOCX, TXT"]
+        GATE{"Gemini Nano 4 Available Locally?"}
+        NANO["On-Device Extraction: Gemini Nano 4 - only_on_device"]
+        CONSENT{"Explicit Per-Run User Consent?"}
+        ABORT["Execution Halted: Zero Network Traffic"]
 
         IN --> GATE
-        GATE -- "Yes (Default)" --> NANO
-        GATE -- "No" --> CONSENT
-        CONSENT -- "Declined" --> ABORT
+        GATE -->|Yes - Default| NANO
+        GATE -->|No| CONSENT
+        CONSENT -->|Declined| ABORT
     end
 
-    subgraph Cloud ["☁️ Firebase Edge (Attested Cloud Gateway)"]
+    subgraph Cloud["Firebase Edge - Attested Cloud Gateway"]
         direction TB
-        APPCHECK["🔐 Firebase App Check<br/>reCAPTCHA Enterprise Fraud Defense"]
-        FLASH["🚀 Named Cloud Models (mode: only_in_cloud)<br/>gemini-3.5-flash & gemini-3.5-flash-lite"]
+        APPCHECK["Firebase App Check - reCAPTCHA Enterprise"]
+        FLASH["Named Cloud Models: gemini-3.5-flash and flash-lite"]
         APPCHECK --> FLASH
     end
 
-    subgraph Core ["⚙️ Deterministic Verification, Rubric & Agents"]
+    subgraph Core["Deterministic Verification, Rubric and Agents"]
         direction TB
-        VERIFY["🔎 Two-Pass Verification Agent<br/>1. Code Substring Quote-Check<br/>2. Model Sentence Verification"]
-        RUBRIC["⚖️ Deterministic Risk Rubric<br/>Pure Code Rules — No LLM Risk Scoring"]
-        AGENTS["🤖 Compare • Grounded Q&A • Deep-Dive<br/>+ Graceful No-Model Offline Mode"]
-        UI["📊 Progressive Fact Sheet UI<br/>Instant 'Checking…' → Verified Report"]
+        VERIFY["Two-Pass Verification: Code Quote-Check + Model Audit"]
+        RUBRIC["Deterministic Risk Rubric: Pure TypeScript Rules"]
+        AGENTS["Compare, Grounded Q&A, Deep-Dive + No-Model Mode"]
+        UI["Progressive Fact Sheet UI: Checking to Verified Report"]
 
         VERIFY --> RUBRIC --> AGENTS --> UI
     end
 
-    subgraph Storage ["🗄️ Supabase Auth & PostgreSQL (Hardened RLS)"]
-        DB[("🔒 Supabase Auth + Composite FK RLS<br/>analyses & qa_messages<br/>(Zero Raw Letter Text Stored)")]
+    subgraph Storage["Supabase Auth and PostgreSQL - Hardened RLS"]
+        DB[("Supabase Auth + Composite FK RLS: No Raw Letter Stored")]
     end
 
-    CONSENT -- "Agreed (This Run)" --> APPCHECK
+    CONSENT -->|Allow Cloud| APPCHECK
     NANO --> VERIFY
     FLASH --> VERIFY
-    UI -. "Optional Save (Signed-In Users)" .-> DB
+    UI -.->|Optional Save| DB
 
     style Client fill:#0B1120,stroke:#10B981,stroke-width:2px,color:#F8FAFC
     style Cloud fill:#1E1B18,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
@@ -257,41 +259,40 @@ flowchart TB
 sequenceDiagram
     autonumber
     actor User
-    participant Browser as Browser Sandbox (React 19)
-    participant Nano as Gemini Nano 4 (Local)
-    participant Firebase as Firebase AI Logic + App Check
-    participant Core as Deterministic Rubric & Verifier
-    participant Supabase as Supabase Auth + Postgres (RLS)
+    participant Browser as Browser Sandbox
+    participant Nano as Gemini Nano 4
+    participant Firebase as Firebase AI Logic
+    participant Core as Verifier and Rubric
+    participant Supabase as Supabase Postgres
 
-    User->>Browser: Continue as Guest OR Sign In (Supabase Auth)
-    User->>Browser: Paste text, load sample, or upload PDF / DOCX / TXT
-    Browser->>Browser: Parse & normalize text locally in browser memory
-    Browser->>Nano: Probe LanguageModel.availability()
+    User->>Browser: Continue as Guest or Sign In
+    User->>Browser: Paste text or upload PDF, DOCX, TXT
+    Browser->>Browser: Parse text locally in browser memory
+    Browser->>Nano: Check LanguageModel availability
 
-    alt Gemini Nano 4 Available (Default Path)
-        Browser->>Nano: Extract 17 structured fields (only_on_device)
-        Nano-->>Browser: Candidate JSON + exact sentence quotes
+    alt Gemini Nano 4 Available
+        Browser->>Nano: Extract 17 fields via only_on_device
+        Nano-->>Browser: Return candidate JSON and verbatim quotes
     else Nano Unavailable
-        Browser->>User: Request explicit per-run cloud consent
+        Browser->>User: Ask explicit per-run cloud consent
         alt User Declines
             User-->>Browser: Decline
-            Browser-->>User: Stop — zero data transmitted
+            Browser-->>User: Stop execution with zero data sent
         else User Agrees
-            User-->>Browser: Grant consent for this run
-            Browser->>Firebase: Attested request (App Check token)
-            Firebase-->>Browser: Candidate JSON + exact sentence quotes
+            User-->>Browser: Click Allow Cloud
+            Browser->>Firebase: Send App Check attested request
+            Firebase-->>Browser: Return candidate JSON and verbatim quotes
         end
     end
 
-    Browser-->>User: Render progressive sheet ("checking…") + inference badge
-    Browser->>Core: Run deterministic quote-check + verification pass
-    Core->>Core: Score verified facts via code rubric & build HR questions
-    Core-->>Browser: Final verified fact sheet + grouped flags + questions
+    Browser-->>User: Show live checking sheet and source badge
+    Browser->>Core: Run quote-check, verification pass, and risk rubric
+    Core-->>Browser: Return verified facts, risk flags, and HR questions
     Browser-->>User: Upgrade UI in place with verified report
 
-    opt Authenticated User Saves to History
-        Browser->>Supabase: Persist verified facts, flags & Q&A (Raw letter excluded)
-        Supabase-->>Browser: Stored under composite user_id RLS policy
+    opt Signed-In User Saves Analysis
+        Browser->>Supabase: Save verified facts, flags, and Q&A
+        Supabase-->>Browser: Stored under user_id RLS policy
     end
 ```
 
@@ -329,16 +330,16 @@ OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in se
 
 ```mermaid
 flowchart LR
-    S1["<b>1. Local Ingestion</b><br/>PDF • DOCX • TXT<br/><i>Sanitize + Chunk</i>"] --> S2["<b>2. Hybrid Extraction</b><br/>Gemini Nano 4 (Local)<br/><i>or Cloud (w/ Consent)</i>"]
-    S2 -. "Instant Stream" .-> UI1["⚡ <b>Live 'Checking…' Sheet</b><br/><i>+ ON_DEVICE / IN_CLOUD Badge</i>"]
-    S2 --> S3["<b>3. Two-Pass Verification</b><br/>Pass 1: Code Quote-Check<br/>Pass 2: Single-Field Audit"]
-    S3 --> S4["<b>4. Deterministic Engine</b><br/>Pure-Code Risk Rubric<br/><i>+ HR Question Generator</i>"]
-    S4 --> S5["✅ <b>5. Final Verified Report</b><br/>Row-Level Upgrades<br/><i>+ Export / RLS Save / Agents</i>"]
-    UI1 -. "Atomic Replace" .-> S5
+    S1["1. Local Ingestion<br/>PDF, DOCX, TXT"] --> S2["2. Hybrid Extraction<br/>Nano 4 or Cloud"]
+    S2 -.->|Instant Stream| UI1["Live Checking Sheet<br/>+ Source Badge"]
+    S2 --> S3["3. Two-Pass Verification<br/>Code + Model"]
+    S3 --> S4["4. Deterministic Risk<br/>and HR Engine"]
+    S4 --> S5["5. Final Verified Report<br/>and Export"]
+    UI1 -.->|Atomic Upgrade| S5
 
     style S1 fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
     style S2 fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#ECFDF5
-    style UI1 fill:#1E293B,stroke:#94A3B8,stroke-width:1.5px,stroke-dasharray: 4 4,color:#E2E8F0
+    style UI1 fill:#1E293B,stroke:#94A3B8,stroke-width:2px,color:#E2E8F0
     style S3 fill:#1E1B4B,stroke:#818CF8,stroke-width:2px,color:#EEF2FF
     style S4 fill:#451A03,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
     style S5 fill:#090D16,stroke:#10B981,stroke-width:2px,color:#ECFDF5
@@ -362,6 +363,9 @@ flowchart LR
 | **Hallucination Control** | Summarizes freely; invented numbers look identical to real clauses | **Two-pass verbatim quote verification** locks every fact to an exact sentence receipt |
 | **Risk Assessment** | Asks an LLM to guess a subjective "risk score" | **Deterministic TypeScript rubric** scores only verified facts with zero AI guesswork |
 | **User Experience** | Blocks on a blank loading spinner until every step finishes | **Progressive rendering** displays live facts immediately (`"checking…"`) and upgrades in place |
+
+---
+
 ## 6. Agentic Layer & Smart Model Routing
 
 ### Three Specialized Post-Extraction Agents (+ Offline No-Model Mode)
