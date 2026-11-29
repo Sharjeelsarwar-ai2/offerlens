@@ -7,15 +7,17 @@ import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
 import { runAnalysis, type AnalysisResult, type ExtractionReady } from '../ai/pipeline';
 import { progressHint } from '../ui/progressHint';
 import type { ExtractionMode } from '../ai/extract';
+import { EmptyExtractionError } from '../ai/extract';
 import { saveAnalysis } from '../db/analyses';
 import { useAuth } from '../auth/AuthProvider';
 import { useAgentActivity } from '../ui/AgentActivityContext';
 import PipelineStepper from '../ui/PipelineStepper';
+import ExtractionFailed from '../ui/ExtractionFailed';
 import { SAMPLE_LETTERS } from '../data/samples';
 import ResultView from '../ui/ResultView';
 import QaPanel from '../ui/QaPanel';
 
-type Stage = 'input' | 'routing' | 'consent' | 'running' | 'results' | 'declined' | 'error';
+type Stage = 'input' | 'routing' | 'consent' | 'running' | 'results' | 'declined' | 'error' | 'extraction_failed';
 
 const AVAILABILITY_LABEL: Record<NanoAvailability, string> = {
   available: 'Available',
@@ -277,8 +279,17 @@ export default function Analyse() {
       setStage('results');
     } catch (e) {
       setExtracted(null);
-      setError(e instanceof Error ? e.message : String(e));
-      setStage('error');
+      // An on-device extraction that returned nothing usable is a
+      // failed run, not a result (29 Nov 2026): it gets its own
+      // failure state with "Try again on this device" / "Use cloud
+      // instead", never an empty fact sheet.
+      if (e instanceof EmptyExtractionError) {
+        setError(null);
+        setStage('extraction_failed');
+      } else {
+        setError(e instanceof Error ? e.message : String(e));
+        setStage('error');
+      }
     }
   }
 
@@ -534,6 +545,13 @@ export default function Analyse() {
           <p className="mt-1 text-sm text-ink-soft">{error}</p>
           <p className="mt-1 text-sm text-muted">Your letter was not saved. Try again, or load a sample letter.</p>
         </div>
+      )}
+
+      {stage === 'extraction_failed' && (
+        <ExtractionFailed
+          onRetryOnDevice={() => void runPipeline('only_on_device')}
+          onUseCloud={handleUseCloudInstead}
+        />
       )}
 
       {stage === 'declined' && (

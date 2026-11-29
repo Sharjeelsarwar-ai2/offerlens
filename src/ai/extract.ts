@@ -95,6 +95,36 @@ export class GatePendingError extends Error {
   }
 }
 
+/**
+ * The on-device empty-extraction failure (29 Nov 2026): Nano ran
+ * but returned nothing usable from the letter. Thrown by
+ * extractFacts when an on-device extraction still yields zero usable
+ * fields after one whole-run retry — the run fails honestly instead
+ * of returning an empty fact sheet as though the letter says
+ * nothing. The UI turns this into the failure state with "Try again
+ * on this device" / "Use cloud instead".
+ */
+export class EmptyExtractionError extends Error {
+  constructor() {
+    super('On-device extraction returned no usable facts from the letter.');
+    this.name = 'EmptyExtractionError';
+  }
+}
+
+/** Number of fields with a non-null value. */
+export function countUsableFields(facts: ExtractedFacts): number {
+  let count = 0;
+  for (const name of FIELD_NAMES) {
+    if (facts[name].value !== null) count += 1;
+  }
+  return count;
+}
+
+/** True when extraction pulled nothing usable — every field null. */
+export function isEmptyExtraction(facts: ExtractedFacts): boolean {
+  return countUsableFields(facts) === 0;
+}
+
 export type ExtractionMode = 'only_on_device' | 'only_in_cloud';
 
 export interface ExtractionResult {
@@ -368,7 +398,12 @@ export function mergeChunks(chunkFacts: ExtractedFacts[], letter: string): Extra
 export interface ExtractProgress {
   chunk: number;
   chunks: number;
-  phase: 'extracting' | 'retrying';
+  phase: 'extracting' | 'retrying' | 'empty_retry';
+}
+
+/** Test seam only: replaces the model call (prompt → raw text). Production callers never pass this. */
+export interface ExtractFactsOverrides {
+  generateText?: (prompt: string) => Promise<string>;
 }
 
 /**
@@ -377,11 +412,25 @@ export interface ExtractProgress {
  * only_in_cloud only after the user agreed. On-device has no cloud
  * fallback — a failed Nano call fails honestly. Cloud retries once
  * on the Flash-Lite fallback model, then throws the original error.
+ *
+ * On-device empty extraction (29 Nov 2026): a response that parses
+ * yet yields zero usable fields — all values null, values without
+ * evidence, or every candidate failing the quote check — used to
+ * pass through as a success, and the app presented the empty sheet
+ * as though the letter said nothing (Hasnain's BrightPath run:
+ * ~165s, 0 verified · 17 not stated, while the cloud run on the
+ * same letter pulled 13/17). Nano is stochastic, so an empty
+ * on-device extraction gets one whole-run retry; if it is still
+ * empty, extractFacts throws EmptyExtractionError instead of
+ * returning a false result. Cloud is untouched by this: its own
+ * Flash → Flash-Lite fallback already covers its failures, and an
+ * empty cloud extraction is returned as-is.
  */
 export async function extractFacts(
   letter: string,
   mode: ExtractionMode,
   onProgress?: (p: ExtractProgress) => void,
+  overrides?: ExtractFactsOverrides,
 ): Promise<ExtractionResult> {
   const started = Date.now();
   const cleaned = letter.replace(/\n{3,}/g, '\n\n').trim();
@@ -389,57 +438,74 @@ export async function extractFacts(
   const chunks = chunkLetter(cleaned);
   const inferenceSource: InferenceSource = mode === 'only_on_device' ? 'ON_DEVICE' : 'IN_CLOUD';
   const modelUsed = mode === 'only_on_device' ? 'Gemini Nano 4 (on-device)' : AGENT_MODEL_ID;
-  const chunkFacts: ExtractedFacts[] = [];
-  let partial = false;
 
-  for (let i = 0; i < chunks.length; i++) {
-    const chunkIndex = i + 1;
-    onProgress?.({ chunk: chunkIndex, chunks: chunks.length, phase: 'extracting' });
-    let text: string;
-    try {
-      if (mode === 'only_on_device') {
-        text = await generateModelText(getNanoModel(), buildExtractionPrompt(chunks[i], chunkIndex, chunks.length));
-      } else {
-        try {
-          text = await generateModelText(getCloudExtractionModel(), buildExtractionPrompt(chunks[i], chunkIndex, chunks.length));
-        } catch (primaryError) {
-          // Agent fallback chain: Flash → Flash-Lite → no-model mode.
-          try {
-            text = await generateModelText(
-              getCloudExtractionFallbackModel(),
-              buildExtractionPrompt(chunks[i], chunkIndex, chunks.length),
-            );
-          } catch {
-            throw primaryError;
-          }
-        }
-      }
-    } catch (error) {
-      throw new Error(`Extraction failed on chunk ${chunkIndex}: ${errorMessage(error)}`);
+  // The model call, preserving each mode's exact behaviour: the
+  // cloud main call falls back Flash → Flash-Lite, the retry call
+  // does not. The test seam replaces both with the supplied fake.
+  const callMainModel = async (prompt: string): Promise<string> => {
+    if (overrides?.generateText) return overrides.generateText(prompt);
+    if (mode === 'only_on_device') {
+      return generateModelText(getNanoModel(), prompt);
     }
     try {
-      chunkFacts.push(parseExtractionJson(text, chunkIndex));
-    } catch {
-      // One retry with the simpler prompt (guide Step 7), then
-      // partial facts: this chunk contributes nothing, the rest
-      // still stand, and the result is labelled partial.
-      onProgress?.({ chunk: chunkIndex, chunks: chunks.length, phase: 'retrying' });
+      return await generateModelText(getCloudExtractionModel(), prompt);
+    } catch (primaryError) {
+      // Agent fallback chain: Flash → Flash-Lite → no-model mode.
       try {
-        let retryText: string;
-        if (mode === 'only_on_device') {
-          retryText = await generateModelText(getNanoModel(), buildRetryPrompt(chunks[i]));
-        } else {
-          retryText = await generateModelText(getCloudExtractionModel(), buildRetryPrompt(chunks[i]));
-        }
-        chunkFacts.push(parseExtractionJson(retryText, chunkIndex));
+        return await generateModelText(getCloudExtractionFallbackModel(), prompt);
       } catch {
-        partial = true;
-        chunkFacts.push(emptyFacts());
+        throw primaryError;
       }
+    }
+  };
+  const callRetryModel = async (prompt: string): Promise<string> => {
+    if (overrides?.generateText) return overrides.generateText(prompt);
+    if (mode === 'only_on_device') {
+      return generateModelText(getNanoModel(), prompt);
+    }
+    return generateModelText(getCloudExtractionModel(), prompt);
+  };
+
+  const runExtractionOnce = async (): Promise<{ facts: ExtractedFacts; partial: boolean }> => {
+    const chunkFacts: ExtractedFacts[] = [];
+    let partial = false;
+    for (let i = 0; i < chunks.length; i++) {
+      const chunkIndex = i + 1;
+      onProgress?.({ chunk: chunkIndex, chunks: chunks.length, phase: 'extracting' });
+      let text: string;
+      try {
+        text = await callMainModel(buildExtractionPrompt(chunks[i], chunkIndex, chunks.length));
+      } catch (error) {
+        throw new Error(`Extraction failed on chunk ${chunkIndex}: ${errorMessage(error)}`);
+      }
+      try {
+        chunkFacts.push(parseExtractionJson(text, chunkIndex));
+      } catch {
+        // One retry with the simpler prompt (guide Step 7), then
+        // partial facts: this chunk contributes nothing, the rest
+        // still stand, and the result is labelled partial.
+        onProgress?.({ chunk: chunkIndex, chunks: chunks.length, phase: 'retrying' });
+        try {
+          const retryText = await callRetryModel(buildRetryPrompt(chunks[i]));
+          chunkFacts.push(parseExtractionJson(retryText, chunkIndex));
+        } catch {
+          partial = true;
+          chunkFacts.push(emptyFacts());
+        }
+      }
+    }
+    return { facts: mergeChunks(chunkFacts, cleaned), partial };
+  };
+
+  let { facts, partial } = await runExtractionOnce();
+  if (mode === 'only_on_device' && isEmptyExtraction(facts)) {
+    onProgress?.({ chunk: 1, chunks: chunks.length, phase: 'empty_retry' });
+    ({ facts, partial } = await runExtractionOnce());
+    if (isEmptyExtraction(facts)) {
+      throw new EmptyExtractionError();
     }
   }
 
-  const facts = mergeChunks(chunkFacts, cleaned);
   return {
     facts,
     inferenceSource,

@@ -128,13 +128,17 @@ export async function runAnalysis(
       const message =
         p.phase === 'retrying'
           ? `Chunk ${p.chunk} of ${p.chunks} did not parse — retrying once…`
-          : `Reading chunk ${p.chunk} of ${p.chunks}…`;
+          : p.phase === 'empty_retry'
+            ? `On-device extraction returned no facts — trying once more…`
+            : `Reading chunk ${p.chunk} of ${p.chunks}…`;
       onProgress?.({
         phase: 'extracting',
         message:
           p.phase === 'retrying'
             ? `Chunk ${p.chunk} of ${p.chunks} did not parse — retrying once…`
-            : `Extracting facts — chunk ${p.chunk} of ${p.chunks}…`,
+            : p.phase === 'empty_retry'
+              ? `On-device extraction returned no facts — trying once more…`
+              : `Extracting facts — chunk ${p.chunk} of ${p.chunks}…`,
       });
       trail.update(extractorStep.id, message);
       emit();

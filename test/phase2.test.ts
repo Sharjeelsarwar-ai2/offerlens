@@ -8,7 +8,7 @@
 import { decideRoute } from '../src/ai/router';
 import { applyRubric, durationInWeeks } from '../src/core/rubric';
 import { buildQuestions } from '../src/core/questions';
-import { chunkLetter, emptyFacts, mergeChunks, parseExtractionJson, type ExtractedFacts, type FieldName } from '../src/ai/extract';
+import { chunkLetter, emptyFacts, mergeChunks, parseExtractionJson, extractFacts, countUsableFields, isEmptyExtraction, EmptyExtractionError, FIELD_NAMES, type ExtractedFacts, type FieldName } from '../src/ai/extract';
 import { checkField } from '../src/ai/evidence';
 import { buildVerificationPrompt } from '../src/agents/verify';
 import { computeAnalytics, toSavedFacts, type SavedAnalysis } from '../src/db/analyses';
@@ -979,6 +979,128 @@ test('time hint is shorter for cloud runs', () => {
     'Verification still running — usually under a minute more.',
     'verifying, cloud: under a minute more',
   );
+});
+
+console.log('On-device empty extraction — failed run, not an empty result (29 Nov 2026)');
+const ALL_NULL_JSON = JSON.stringify(
+  Object.fromEntries(FIELD_NAMES.map((n) => [n, { value: null, evidence: null, status: 'unverified', candidates: [] }])),
+);
+const VALID_JSON = JSON.stringify({
+  role: {
+    value: 'Junior AI Engineer',
+    evidence: 'We are pleased to offer you the position of Junior AI Engineer (full-time) at BrightPath Technologies, based in Lahore (hybrid — three days in office, two remote).',
+    status: 'unverified',
+    candidates: [],
+  },
+  company: {
+    value: 'BrightPath Technologies',
+    evidence: 'We are pleased to offer you the position of Junior AI Engineer (full-time) at BrightPath Technologies, based in Lahore (hybrid — three days in office, two remote).',
+    status: 'unverified',
+    candidates: [],
+  },
+  pay_amount: {
+    value: 120000,
+    evidence: 'Your starting salary will be Rs 120,000 per month, paid on the last working day of each month.',
+    status: 'unverified',
+    candidates: [],
+  },
+});
+const BAD_EVIDENCE_JSON = JSON.stringify({
+  role: { value: 'Junior AI Engineer', evidence: 'The candidate will serve as Junior AI Engineer.', status: 'unverified', candidates: [] },
+  company: { value: 'BrightPath Technologies', evidence: 'SwiftHire Digital is pleased to offer you a role.', status: 'unverified', candidates: [] },
+});
+test('countUsableFields counts only non-null values', () => {
+  eq(countUsableFields(emptyFacts()), 0, 'empty facts → 0');
+  eq(
+    countUsableFields(factsWith({ role: field('Junior AI Engineer', 'We are pleased to offer you the position of Junior AI Engineer (full-time) at BrightPath Technologies, based in Lahore (hybrid — three days in office, two remote).'), company: field('BrightPath Technologies', 'We are pleased to offer you the position of Junior AI Engineer (full-time) at BrightPath Technologies, based in Lahore (hybrid — three days in office, two remote).') })),
+    2,
+    'two valued fields → 2',
+  );
+  const review = emptyFacts();
+  review.role = { value: null, evidence: null, status: 'needs_review', candidates: [{ value: 'A', evidence: 'B', chunk: 1 }] };
+  eq(countUsableFields(review), 0, 'a needs_review field with null value is not usable');
+});
+test('isEmptyExtraction is true only when nothing was pulled', () => {
+  ok(isEmptyExtraction(emptyFacts()), 'empty facts are an empty extraction');
+  ok(!isEmptyExtraction(factsWith({ role: field('Junior AI Engineer', 'x') })), 'one valued field is not empty');
+});
+test('EmptyExtractionError is an Error with the honest message', () => {
+  const e = new EmptyExtractionError();
+  ok(e instanceof Error, 'an Error');
+  eq(e.name, 'EmptyExtractionError', 'name');
+  eq(e.message, 'On-device extraction returned no usable facts from the letter.', 'message');
+});
+test('on-device: an empty first run is retried once and the retry result stands', async () => {
+  let calls = 0;
+  const phases: string[] = [];
+  const fake = async () => {
+    calls += 1;
+    return calls === 1 ? ALL_NULL_JSON : VALID_JSON;
+  };
+  const result = await extractFacts(CLEAN_LETTER, 'only_on_device', (p) => phases.push(p.phase), { generateText: fake });
+  eq(calls, 2, 'one automatic whole-run retry');
+  ok(phases.includes('empty_retry'), 'the retry is reported as empty_retry');
+  eq(result.facts.role.value, 'Junior AI Engineer', 'retry pulled the role');
+  eq(result.facts.company.value, 'BrightPath Technologies', 'retry pulled the company');
+  eq(result.facts.pay_amount.value, 120000, 'retry pulled the pay');
+  eq(result.inferenceSource, 'ON_DEVICE', 'still on-device');
+  eq(result.partial, false, 'not partial');
+});
+test('on-device: still empty after the retry throws EmptyExtractionError', async () => {
+  let calls = 0;
+  const fake = async () => {
+    calls += 1;
+    return ALL_NULL_JSON;
+  };
+  let caught: unknown = null;
+  try {
+    await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: fake });
+  } catch (e) {
+    caught = e;
+  }
+  ok(caught instanceof EmptyExtractionError, 'throws EmptyExtractionError');
+  eq(calls, 2, 'one automatic retry, then fail');
+});
+test('on-device: unparseable output twice still fails honestly, not silently', async () => {
+  let calls = 0;
+  const fake = async () => {
+    calls += 1;
+    return 'this is not json at all';
+  };
+  let caught: unknown = null;
+  try {
+    await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: fake });
+  } catch (e) {
+    caught = e;
+  }
+  ok(caught instanceof EmptyExtractionError, 'throws EmptyExtractionError');
+  eq(calls, 4, 'main + simple-prompt retry, then the same again on the whole-run retry');
+});
+test('on-device: values whose evidence fails the quote check count as empty', async () => {
+  let calls = 0;
+  const fake = async () => {
+    calls += 1;
+    return BAD_EVIDENCE_JSON;
+  };
+  let caught: unknown = null;
+  try {
+    await extractFacts(CLEAN_LETTER, 'only_on_device', undefined, { generateText: fake });
+  } catch (e) {
+    caught = e;
+  }
+  ok(caught instanceof EmptyExtractionError, 'throws EmptyExtractionError');
+  eq(calls, 2, 'one automatic retry, then fail');
+});
+test('cloud: an empty extraction is returned as-is — the cloud path is untouched', async () => {
+  let calls = 0;
+  const fake = async () => {
+    calls += 1;
+    return ALL_NULL_JSON;
+  };
+  const result = await extractFacts(CLEAN_LETTER, 'only_in_cloud', undefined, { generateText: fake });
+  eq(calls, 1, 'no whole-run retry for cloud');
+  eq(result.inferenceSource, 'IN_CLOUD', 'cloud');
+  ok(isEmptyExtraction(result.facts), 'cloud empty result passes through unchanged');
 });
 
 await Promise.all(pending);
