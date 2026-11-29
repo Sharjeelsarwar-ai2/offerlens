@@ -16,10 +16,10 @@
 </p>
 
 <!-- Primary Action & Track Badges -->
-[![Launch App](https://img.shields.io/badge/LAUNCH_LIVE_APP-offerlensai.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://offerlensai.vercel.app)
+[![Launch Live App](https://img.shields.io/badge/LAUNCH_LIVE_APP-offerlensai.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://offerlensai.vercel.app)
 [![Hackathon](https://img.shields.io/badge/%23BuildHybridAI_2026-Web_%2F_Chrome_Track-0F172A?style=for-the-badge&logo=googlechrome&logoColor=10B981)](https://offerlensai.vercel.app)
-[![Local Inference](https://img.shields.io/badge/On--Device-Gemini_Nano_4-2563EB?style=for-the-badge&logo=googlegemini&logoColor=white)](#2-controlled-hybrid-ai--zero-trust-architecture)
-[![Cloud Gateway](https://img.shields.io/badge/AI_Gateway-Firebase_AI_Logic-F59E0B?style=for-the-badge&logo=firebase&logoColor=white)](#2-controlled-hybrid-ai--zero-trust-architecture)
+[![Local Inference](https://img.shields.io/badge/On--Device-Gemini_Nano_4-2563EB?style=for-the-badge&logo=googlegemini&logoColor=white)](#4-controlled-hybrid-ai--zero-trust-architecture)
+[![AI Gateway](https://img.shields.io/badge/AI_Gateway-Firebase_AI_Logic-F59E0B?style=for-the-badge&logo=firebase&logoColor=white)](#4-controlled-hybrid-ai--zero-trust-architecture)
 
 <!-- Engineering Stack Pills -->
 ![React 19](https://img.shields.io/badge/React_19-0F172A?style=flat-square&logo=react&logoColor=61DAFB)
@@ -31,15 +31,37 @@
 
 <br />
 
+<!-- 3-Column At-a-Glance Hero Cards -->
+<table>
+  <tr>
+    <td width="33%" valign="top" align="left">
+      <h4>🔒 100% Local Default</h4>
+      <sub>Runs <b>Gemini Nano 4</b> inside Chrome via <code>only_on_device</code>. Works with Wi-Fi off—your raw letter never leaves your laptop unless you explicitly opt in.</sub>
+    </td>
+    <td width="33%" valign="top" align="left">
+      <h4>📌 Verbatim Quote Proof</h4>
+      <sub>Every extracted fact is locked to an exact sentence from your letter and audited by a 2-pass verifier. Missing terms say <code>"Not stated"</code>—never guessed.</sub>
+    </td>
+    <td width="33%" valign="top" align="left">
+      <h4>⚖️ Pure-Code Risk Engine</h4>
+      <sub><b>No AI scores risk.</b> A deterministic TypeScript rubric flags unpaid terms, fees, bonds, and missing certificates, then writes HR questions.</sub>
+    </td>
+  </tr>
+</table>
+
+<br />
+
 <p align="center">
   <a href="#1-the-problem--core-guarantees">Problem & Guarantees</a> •
-  <a href="#2-controlled-hybrid-ai--zero-trust-architecture">Architecture</a> •
-  <a href="#3-five-stage-progressive-pipeline">5-Stage Pipeline</a> •
-  <a href="#4-agentic-layer-dual-access--model-routing">Agents & Routing</a> •
-  <a href="#5-tech-stack--repository-topology">Tech Stack</a> •
-  <a href="#6-quick-start--verification-gates">Quick Start</a> •
-  <a href="#7-threat-model--hardened-security">Security</a> •
-  <a href="#8-team">Team</a>
+  <a href="#2-60-second-live-demo-guide-for-judges">60s Judge Demo</a> •
+  <a href="#3-a-to-z-product-walkthrough--all-features">A-to-Z Features</a> •
+  <a href="#4-controlled-hybrid-ai--zero-trust-architecture">Architecture</a> •
+  <a href="#5-five-stage-progressive-pipeline">5-Stage Pipeline</a> •
+  <a href="#6-agentic-layer--smart-model-routing">Agents & Routing</a> •
+  <a href="#7-tech-stack--repository-topology">Tech Stack</a> •
+  <a href="#8-quick-start--verification-gates">Quick Start</a> •
+  <a href="#9-threat-model-fallbacks--hardened-security">Security</a> •
+  <a href="#10-team">Team</a>
 </p>
 
 </div>
@@ -48,18 +70,20 @@
 
 ## 1. The Problem & Core Guarantees
 
-> *"Offer and internship letters are written to be signed, not understood."*
+> *"Offer and internship letters are written to protect the company, not the person signing them."*
 
-Important details—like actual take-home pay, working hours, extendable probation, one-sided notice periods, financial training bonds, and certificate-withholding clauses—are routinely hidden inside dense legal paragraphs. Most students and first-job seekers sign first and discover the catch later.
+Critical terms—actual pay, weekly hours, extendable probation, asymmetric notice periods, financial training bonds, IP capture, and certificate-withholding clauses—are routinely buried inside dense legal paragraphs. Most students and first-job seekers sign first and discover the catch later.
 
-### How OfferLens Changes That
+**OfferLens** ([offerlensai.vercel.app](https://offerlensai.vercel.app)) flips that in under 60 seconds: it turns any offer or internship letter into an **evidence-backed fact sheet**, flags risky clauses with **exact verbatim quotes**, and generates **ready-to-ask HR questions**—while keeping your document **on your device by default**.
+
+### Before vs. After OfferLens
 
 | Without OfferLens | With OfferLens ([offerlensai.vercel.app](https://offerlensai.vercel.app)) |
 | :--- | :--- |
-| 📄 Dense legal prose hides pay, hours, and exit rules | 📋 **Evidence-Backed Fact Sheet** with exact verbatim quotes & verification statuses |
-| ⚠️ Hidden traps like unpaid extensions, fees, bonds, or missing certificates | 🚩 **Deterministic Risk Flags** grouped by severity (`Check first` / `Worth asking` / `For your records`) |
-| ❓ Unsure what to clarify or negotiate before signing | 💬 **Ready-to-Send HR Questions** generated automatically for every flag and omission |
-| ☁️ Uploading sensitive personal contracts to external servers | 🔒 **100% On-Device First** via Gemini Nano 4—your letter stays in browser memory by default |
+| 📄 Dense legal prose hides compensation, hours, and exit rules | 📋 **17-Field Verified Fact Sheet** with exact sentence receipts & status badges |
+| ⚠️ Hidden traps like unpaid extensions, fees, bonds, or missing certificates | 🚩 **Deterministic Risk Flags** grouped into `Check first`, `Worth asking`, and `For your records` |
+| ❓ Unsure what to clarify or negotiate before signing | 💬 **Targeted HR Questions** generated automatically for every risk and missing detail |
+| ☁️ Uploading sensitive personal contracts to third-party servers | 🔒 **Zero-Egress On-Device Execution** via Gemini Nano 4 (`only_on_device` by default) |
 
 ### Our 4 Non-Negotiable Guarantees
 
@@ -67,24 +91,86 @@ Important details—like actual take-home pay, working hours, extendable probati
 | :--- | :--- |
 | **🔒 1. Private by Default (`only_on_device`)** | When **Gemini Nano 4** is available in Chrome, extraction and verification run locally in browser memory. **Zero bytes leave your machine.** |
 | **✋ 2. Explicit Per-Run Consent (`only_in_cloud`)** | OfferLens **never** uses silent auto-fallback (`prefer_on_device`). If Nano is unavailable, execution halts and asks you first; decline, and nothing is sent anywhere. |
-| **📌 3. Verbatim Quote Receipts & Conflict Safety** | Every extracted field carries an exact sentence quote and status (`Verified`, `Corrected`, `Unverified`, or `Needs review`). Missing fields show `"Not stated"`—never guessed; conflicting chunks are never silently merged. |
+| **📌 3. Verbatim Quote Receipts & Conflict Safety** | Every extracted field displays an exact sentence quote and status (`Verified`, `Corrected`, `Unverified`, or `Needs review`). Missing fields show `"Not stated"`; conflicting chunks are never silently merged. |
 | **⚖️ 4. Deterministic Code Rules Score Risk (Not AI)** | **No LLM scores risk.** A pure TypeScript rubric (`src/core/`) evaluates only verified facts so identical inputs produce identical, auditable flags every single time. |
 
 > [!IMPORTANT]
-> **Zero Raw-Letter Persistence & Non-Legal Disclaimer:** OfferLens **never** saves your raw offer letter text to any database—neither locally nor in the cloud. Use the app instantly in **Guest Mode**, or sign in with **Supabase Auth** to store only verified fact sheets, risk flags, and Q&A threads in a private dashboard isolated by **PostgreSQL Row-Level Security (RLS)**. *(OfferLens explains contract terms in plain language; it does not provide legal advice.)*
+> **Zero Raw-Letter Persistence & Non-Legal Disclaimer:** OfferLens **never** saves your raw offer letter text to any database—neither locally nor in the cloud. Use the app immediately in **Guest Mode**, or sign in with **Supabase Auth** to store only verified fact sheets, risk flags, and Q&A threads in a private dashboard isolated by **PostgreSQL Row-Level Security (RLS)**. *(OfferLens explains contract terms in plain language; it does not provide legal advice.)*
 
 ---
 
-## 2. Controlled Hybrid AI & Zero-Trust Architecture
+## 2. 60-Second Live Demo Guide (For Judges)
+
+Want to verify OfferLens's hybrid privacy and deterministic rigor live at **[offerlensai.vercel.app](https://offerlensai.vercel.app)**? Follow this 5-step sequence:
+
+| Step | Action in App | What to Watch For |
+| :--- | :--- | :--- |
+| **1. Offline On-Device Proof** | Turn **Wi-Fi OFF** on a Gemini Nano–enabled desktop Chrome, load the built-in **Risky Sample Letter**, and click **Analyse**. | Full 17-field extraction, 2-pass verification, and deterministic risk flags complete **100% offline** with the **`On device`** receipt badge. |
+| **2. Receipts & Missing Clauses** | Inspect the rendered Fact Sheet and Flags panel. | Every found value shows its exact verbatim quote; omitted items (e.g., pay or completion certificate) explicitly show **`"Not stated"`** and trigger risk flags. |
+| **3. Side-by-Side Offer Compare** | Open **Compare**, paste the **Clean Sample** alongside the **Risky Sample**, and run comparison. | A normalized diff table aligns both offers and ranks the winner using **5 deterministic code rules** with traceable row-by-row reasons. |
+| **4. Anti-Hallucination Q&A** | Turn Wi-Fi ON, open **Ask About This Letter**, grant consent, and ask about something *not* in the letter (e.g., *"What is the annual bonus?"*). | The Q&A agent refuses to guess, replies *"That's not in the letter — it is one to ask HR"*, and automatically appends the question to your HR list. |
+| **5. Private RLS Dashboard** | Sign in via **Supabase Auth**, click **Save to My History**, and open **Dashboard**. | Your 6 risk analytics counters update live; signing in with a second account confirms complete **PostgreSQL RLS** isolation. |
+
+---
+
+## 3. A-to-Z Product Walkthrough & All Features
+
+### Complete Application Map (Every Screen & Route)
+
+| Screen / Route | Access | Complete Functionality |
+| :--- | :--- | :--- |
+| **🏠 Analyse Workspace**<br>`/` & `/analyse` | **Public (Guest)** + Signed-In | Paste raw text, load built-in **Clean** or **Risky** sample letters, or upload **`.pdf` / `.docx` / `.txt`** (parsed 100% locally in browser memory). Runs progressive extraction, 2-pass verification, risk scoring, HR question synthesis, Markdown copy, and Print / Save as PDF. |
+| **⚖️ Offer Comparison**<br>`/compare` | **Public (Guest)** + Signed-In | Compare two offer letters side by side (or pick one directly from your saved History). Runs the full pipeline independently on each offer, aligns every field, ranks them deterministically, and offers a consent-gated plain-language explanation. |
+| **📊 Personal Dashboard**<br>`/dashboard` | **Protected** *(Supabase Auth)* | One-click **New Analysis** action, **6 live Risk Analytics tiles** computed from your saved offers, and a quick-access list of your 5 most recent analyses. |
+| **🗂️ Analysis History**<br>`/history` & `/history/:id` | **Protected** *(Supabase Auth)* | Chronological archive of saved fact sheets (never raw letters) showing company, role, inference badge (`On device` / `Cloud`), flag counts, and persisted **Q&A conversation threads** with per-thread or full-entry deletion. |
+| **🔐 Account & Session**<br>`/login`, `/signup`, `/forgot-password` | **Public Auth Flows** | Complete email/password authentication powered by **Supabase Auth** with persistent sessions and strict route guards. |
+
+### All 17 Extracted Fields & Visual Result Blueprint
+
+OfferLens extracts **17 structured contract fields** into a strict evidence schema (`{ value, evidence, status, candidates }`):
+
+| Domain | Extracted Fields |
+| :--- | :--- |
+| **Role & Compensation** | `role` • `company` • `type` *(job / internship / other)* • `pay_amount` • `pay_period` • `is_unpaid` |
+| **Schedule & Duration** | `start_date` *(with full year)* • `duration` *(derived from start/end dates)* • `hours_per_week` • `location` |
+| **Exit, Bonds & Protections** | `certificate_promised` • `fee_or_deposit_mentioned` • `notice_period` • `termination_clause` • `bond_or_buyout` • `ip_ownership_clause` • `non_compete_clause` |
+
+#### How Results Render on Screen (Blueprint)
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│  FACT SHEET                                          [ ⚡ On device • 1.8s ] [ Save ] │
+├────────────────────┬─────────────────────────────┬───────────────────────────────────┤
+│  Compensation      │  Rs 50,000 / month          │  ✅ Verified                      │
+│                    │  ↳ "stipend of Rs 50,000 per month payable on the 5th"          │
+├────────────────────┼─────────────────────────────┼───────────────────────────────────┤
+│  Weekly Hours      │  Conflict Detected          │  ⚠️ Needs review (2 quotes)       │
+│                    │  ↳ Chunk 1: "40 hours/week"  |  Chunk 3: "48 hours weekly"      │
+├────────────────────┼─────────────────────────────┼───────────────────────────────────┤
+│  Completion Cert.  │  Not stated                 │  🚩 Flagged → Worth asking        │
+│                    │  ↳ No mention found in document                                 │
+└────────────────────┴─────────────────────────────┴───────────────────────────────────┘
+```
+
+### Dual Access Modes: Instant Guest vs. Private RLS Workspace
+
+| Access Mode | How It Works | Data & Privacy Guarantee |
+| :--- | :--- | :--- |
+| **👤 Guest Mode**<br>*(Continue Without Login)* | Open [offerlensai.vercel.app](https://offerlensai.vercel.app) and analyze, compare, copy Markdown, or print PDFs immediately with **zero signup required**. | Ephemeral browser memory only—nothing is written to any database. |
+| **🔐 Signed-In Workspace**<br>*(Supabase Auth)* | Unlocks **History** (with saved Q&A threads) and **Personal Risk Analytics** tracking 6 metrics across your saved offers: **Total Offers Analyzed**, **High-Risk Flags**, **Medium-Risk Flags**, **Salary Missing**, **Unpaid Internships**, and **Certificate Missing**. | Enforced by **PostgreSQL Row-Level Security (RLS)** + composite foreign keys—no user can ever read, edit, or delete another user's rows. |
+
+---
+
+## 4. Controlled Hybrid AI & Zero-Trust Architecture
 
 OfferLens separates **probabilistic language extraction** from **deterministic verification and risk scoring**, routing every AI call through a single unified gateway (`src/ai/engine`) backed by **Firebase AI Logic**.
 
-### Why Controlled Hybrid Routing Matters
+### Why Controlled Hybrid Routing Beats Auto-Fallback
 
-While Firebase AI Logic offers `prefer_on_device`, that mode falls back to the cloud automatically without a user prompt—violating strict zero-egress privacy. OfferLens implements **explicit controlled routing**:
-- **Local Available:** Forces `mode: "only_on_device"` on **Gemini Nano 4** (works even with Wi-Fi turned off).
+Firebase AI Logic provides `prefer_on_device`, which silently falls back to cloud servers when local Nano is unavailable—breaking zero-egress privacy promises. OfferLens implements **explicit controlled routing**:
+- **Local Available:** Forces `mode: "only_on_device"` on **Gemini Nano 4** (runs completely offline).
 - **Local Unavailable:** Halts and asks for explicit per-run consent before invoking `mode: "only_in_cloud"`.
-- **Proof on Every Run:** Every output renders an **`ON_DEVICE`** or **`IN_CLOUD`** receipt badge (`inferenceSource`) verifying exactly where inference executed.
+- **Transparent Proof:** Every result carries `inferenceSource` (`ON_DEVICE` or `IN_CLOUD`) rendered directly on the UI badge.
 
 ### System Topology & Execution Routing
 
@@ -154,7 +240,7 @@ sequenceDiagram
     Browser->>Nano: Probe LanguageModel.availability()
 
     alt Gemini Nano 4 Available (Default Path)
-        Browser->>Nano: Extract structured fields (only_on_device)
+        Browser->>Nano: Extract 17 structured fields (only_on_device)
         Nano-->>Browser: Candidate JSON + exact sentence quotes
     else Nano Unavailable
         Browser->>User: Request explicit per-run cloud consent
@@ -182,7 +268,7 @@ sequenceDiagram
 
 ---
 
-## 3. Five-Stage Progressive Pipeline
+## 5. Five-Stage Progressive Pipeline
 
 OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in seconds—automatically running **on-device via Gemini Nano 4** by default, or seamlessly falling back to **consent-gated Cloud AI** in Stages 2 & 3 when local Nano is unavailable.
 
@@ -200,22 +286,19 @@ flowchart LR
     style S5 fill:#090D16,stroke:#10B981,stroke-width:2px,color:#ECFDF5
 ```
 
-### How Each Stage Works Under the Hood
+### Stage-by-Stage Execution Breakdown
 
 | Stage & Module | Engine / Runtime | What Happens (Plain English) | Verifiable Guarantee |
 | :--- | :--- | :--- | :--- |
 | **1️⃣ Local Ingestion**<br>`src/ai/upload` | **Browser Sandbox**<br>*(100% Client-Side)* | Paste text, load built-in clean/risky samples, or upload `.pdf`, `.docx`, or `.txt`. Files are parsed directly inside browser memory for review before any AI runs. | **Zero File Uploads:** Your raw document never touches a storage server. |
-| **2️⃣ Hybrid Extraction**<br>`src/ai/extraction` | **Gemini Nano 4 (Local)**<br>*or* **Firebase AI Logic (Cloud)** | Runs **on-device by default** (with paragraph-aware chunking for long letters); if Nano is unavailable and you approve, runs via **Firebase AI Logic**. Extracts 17 structured fields (`{ value, evidence, status, candidates }`). | **Conflict-Aware Merging:** Conflicting values across chunks are never silently merged—they surface as `Needs review` with all candidates preserved. |
+| **2️⃣ Hybrid Extraction**<br>`src/ai/extraction` | **Gemini Nano 4 (Local)**<br>*or* **Firebase AI Logic (Cloud)** | Runs **on-device by default** (with paragraph-aware chunking for letters over ~12,000 chars); if Nano is unavailable and you approve, runs via **Firebase AI Logic**. Extracts all 17 structured fields. | **Conflict-Aware Merging:** Conflicting values across chunks are never silently merged—they surface as `Needs review` with all candidates preserved. |
 | **3️⃣ Two-Pass Verification**<br>`src/ai/evidence`<br>`src/agents/verify` | **Code Quote-Check**<br>+ **Hybrid Model Pass** | Every extracted fact is audited against your letter—first by exact substring code, then by a second model pass (local or consented cloud) that snaps paraphrased quotes to the exact sentence. | **4 Explicit Statuses:** Every field displays `Verified`, `Corrected`, `Unverified`, or `Needs review`—unconfirmed claims never reach the rubric. |
 | **4️⃣ Risk & HR Synthesis**<br>`src/core/` | **Deterministic TypeScript**<br>*(Pure Code Rules)* | Evaluates only `Verified` and `Corrected` facts against employment & internship risk rules (unpaid work, fees, bonds, asymmetric notice, missing certificates) and compiles HR questions. | **100% Deterministic:** Grouped into `Check first`, `Worth asking`, and `For your records`—no AI ever guesses risk. |
 | **5️⃣ Progressive Rendering**<br>`src/ui/` | **React 19 UI**<br>*(Non-Blocking Stream)* | Displays your extracted fact sheet the instant Stage 2 finishes in a live `"checking…"` state with its `On device` / `Cloud` badge, then smoothly updates each row as Stage 3 completes. | **Sub-Second Feedback:** You read facts immediately while verification finishes in real time. |
 
-> [!NOTE]
-> **Why Two-Pass Verification Matters:** Standard AI summarizers silently drop awkward clauses or invent plausible-sounding numbers. Whether running locally on **Gemini Nano 4** or via **consented Cloud fallback**, OfferLens locks every fact to a verbatim sentence receipt—if the letter doesn't say it, the UI proves it.
-
 ---
 
-## 4. Agentic Layer, Dual Access & Model Routing
+## 6. Agentic Layer & Smart Model Routing
 
 ### Three Specialized Post-Extraction Agents (+ Offline No-Model Mode)
 
@@ -224,15 +307,8 @@ OfferLens goes beyond one-shot extraction with three grounded agents that work s
 | Agent | How It Works | Offline / No-Model Fallback |
 | :--- | :--- | :--- |
 | **1. Verification Agent**<br>`src/agents/verify` | Runs **on-device first**: performs deterministic substring & value-vs-quote matching, followed by a field-level second pass to confirm or correct evidence quotes without resolving genuine conflicts. | Runs pure-code substring quote-checking (`Quote-checked only`) and flags unconfirmed rows under `Check this`. |
-| **2. Offer Comparison Agent**<br>`src/agents/compare` | Runs two offers (or a saved History item) side-by-side through the full pipeline, aligns every normalized field, and ranks them via a published 5-tier code rubric (or declares `No clear winner` on ties). Optional `gemini-3.5-flash` summary by consent. | Full side-by-side alignment and deterministic ranking work 100% offline with trace reasons linked to each table row. |
-| **3. Grounded Letter Q&A**<br>`src/agents/qa` | Answers follow-up questions using **only verified facts, flags, and exact quotes** (raw letter & PII stripped). If the letter doesn't cover a question, it states *"That's not in the letter — it is one to ask HR"* and adds it to your HR Questions list. | Switches automatically to deterministic **Fact Lookup**, matching questions against verified facts & quotes in code. |
-
-### Zero-Friction Guest Mode vs. Private Authenticated Dashboard
-
-| Access Mode | How It Works | Data & Privacy Guarantee |
-| :--- | :--- | :--- |
-| **👤 Guest Mode**<br>*(Continue Without Login)* | Open [offerlensai.vercel.app](https://offerlensai.vercel.app) and analyze, compare, or export offers immediately with **zero account creation required**. | Ephemeral browser session only—nothing is saved to any database. |
-| **🔐 Signed-In Workspace**<br>*(Supabase Auth: Sign Up, Login, Logout, Reset)* | Unlocks **Analysis History** (with saved Q&A threads) and a **Personal Dashboard** tracking 6 deterministic risk metrics across your saved offers (Total Analyzed, High/Medium Flags, Missing Salary, Unpaid Internships, Missing Certificates). | Strict tenant isolation via **PostgreSQL Row-Level Security (RLS)** + composite ownership keys—no user can ever view or modify another user's records. |
+| **2. Offer Comparison Agent**<br>`src/agents/compare` | Runs two offers (or a saved History item) side-by-side through the full pipeline, aligns every normalized field, and ranks them via a **5-tier deterministic code rubric**: **(1)** No fee/deposit beats fee; **(2)** Stated/paid beats unpaid/`Not stated`; **(3)** Fewer High flags wins; **(4)** Promised certificate beats `Not stated` for internships; **(5)** No bond/non-compete wins *(ties report `No clear winner`)*. Optional `gemini-3.5-flash` summary by consent. | Full side-by-side alignment and deterministic ranking work **100% offline** with trace reasons linked to each table row. |
+| **3. Grounded Letter Q&A**<br>`src/agents/qa` | Offers 3 smart starter questions derived from your actual flags and answers follow-ups using **only verified facts, flags, and exact quotes** (raw letter & PII stripped). If the letter doesn't cover a question, it states *"That's not in the letter — it is one to ask HR"* and adds it to your HR Questions list. | Switches automatically to deterministic **Fact Lookup**, matching questions against verified facts & quotes in code. |
 
 ### Smart Hybrid Model & Fallback Routing Matrix
 
@@ -250,7 +326,7 @@ All cloud models are **named explicitly** on every call (zero SDK defaults) and 
 
 ---
 
-## 5. Tech Stack & Repository Topology
+## 7. Tech Stack & Repository Topology
 
 ### Technology Stack
 
@@ -259,7 +335,7 @@ All cloud models are **named explicitly** on every call (zero SDK defaults) and 
 | **Frontend Runtime** | React 19, Vite, TypeScript, Tailwind CSS v4 | Progressive UI rendering, client-side PDF/DOCX/TXT parsing, Markdown & Print/PDF export |
 | **On-Device AI** | Gemini Nano 4 *(Firebase AI Logic)* | Local zero-network extraction & second-pass evidence verification |
 | **Cloud AI** | `gemini-3.5-flash` & `gemini-3.5-flash-lite` | Consent-gated fallback extraction, grounded Q&A, comparison explanations & clause deep-dives |
-| **Auth & Persistence** | Supabase Auth + PostgreSQL (RLS) | Email/password auth flows, personal risk dashboard, saved analyses & Q&A threads isolated per user |
+| **Auth & Persistence** | Supabase Auth + PostgreSQL (RLS) | Email/password auth flows, 6-metric personal risk dashboard, saved analyses & Q&A threads isolated per user |
 | **Abuse Protection** | Firebase App Check + reCAPTCHA Enterprise | Token-attested model requests (`Fraud Defense`) minted at startup with automatic refresh |
 | **Testing & Harness** | `jiti` + `gate-runner.html` | Fast TypeScript unit tests and browser-level Gemini Nano verification harness |
 | **Hosting & Edge** | Vercel ([offerlensai.vercel.app](https://offerlensai.vercel.app)) | Continuous deployment and global edge delivery |
@@ -283,12 +359,12 @@ offerlens/
 
 ---
 
-## 6. Quick Start & Verification Gates
+## 8. Quick Start & Verification Gates
 
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/offerlens.git
+git clone [https://github.com/your-username/offerlens.git](https://github.com/your-username/offerlens.git)
 cd offerlens
 npm install
 ```
@@ -329,7 +405,9 @@ npm run build    # Run strict TypeScript check (tsc) + production bundle (vite)
 
 ---
 
-## 7. Threat Model & Hardened Security
+## 9. Threat Model, Fallbacks & Hardened Security
+
+### Security Posture
 
 | Security Dimension | Threat Mitigated | Enforcement Mechanism |
 | :--- | :--- | :--- |
@@ -340,9 +418,18 @@ npm run build    # Run strict TypeScript check (tsc) + production bundle (vite)
 | **API Quota & Bot Abuse** | Automated scraping or unauthorized cloud inference calls | **Firebase App Check** (`reCAPTCHA Enterprise` Fraud Defense) mints attestation tokens at startup and refreshes on failure |
 | **Client Secret Exposure** | Extraction of privileged backend credentials from bundle | Zero secret keys in client code; all AI traffic routes through App Check–protected Firebase AI Logic |
 
+### Graceful Edge-Case & Offline Resilience
+
+| Condition / Edge Case | OfferLens Behavior (Never Dead-Ends) |
+| :--- | :--- |
+| **Wi-Fi Off + Gemini Nano Ready** | Full extraction, 2-pass verification, deterministic risk scoring, and side-by-side comparison run **100% locally**. |
+| **Nano Unavailable + User Declines Cloud** | Zero data leaves the device; user can still test built-in samples or review manual fields locally. |
+| **Conflicting Clauses Across Chunks** | Preserves all distinct candidates and quotes side by side under **`Needs review`**—never silently picks the first value. |
+| **Verification / Cloud Agent Offline** | Automatically degrades to **`Quote-checked only`** verification and deterministic **`Fact Lookup`** Q&A mode. |
+
 ---
 
-## 8. Team
+## 10. Team
 
 Engineered for **#BuildHybridAI 2026 (Web / Chrome Track)** — featuring **On-Device Gemini Nano 4 Integration** & Controlled Hybrid AI Architecture — by:
 
