@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Check, Cpu, FileText, Loader2, Lock, Save, Upload } from 'lucide-react';
+import { Check, Cpu, FileText, Loader2, Lock, Save, Sparkles, Upload } from 'lucide-react';
 import { decideRoute, probeNanoAvailability, ON_DEVICE_CHAR_LIMIT, type NanoAvailability, type RouteDecision } from '../ai/router';
 import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
 import { runAnalysis, type AnalysisResult, type ExtractionReady } from '../ai/pipeline';
@@ -65,11 +65,15 @@ function RoutingReceipt({
 
 /**
  * The workspace, restructured (28 Nov 2026, professional redesign;
- * reordered 28 Nov 2026 on Hasnain's feedback): compact header with
- * one line of intro → the composer (big input, pill Analyse inside
- * it, upload in its toolbar) → the pipeline stepper, always visible
- * (the agents before anything runs) → privacy line → Try one,
- * compact, two across. The agent team lives in the right rail
+ * reordered 28 Nov 2026 on Hasnain's feedback; consent moved under
+ * the composer + sample button in the toolbar 29 Nov 2026, also
+ * Hasnain's feedback): compact header with one line of intro →
+ * the composer (big input, pill Analyse inside it, upload and a
+ * sample button in its toolbar) → the routing receipt / cloud
+ * consent, right below the composer so it is visible the moment
+ * Analyse is clicked → the pipeline stepper, always visible (the
+ * agents before anything runs) → privacy line → Try one, compact,
+ * two across. The agent team lives in the right rail
  * (always visible, idle before any run); results land in this same
  * column, and when a run completes the page scrolls to them. The
  * run's agent activity is published to the shell's activity
@@ -436,7 +440,7 @@ export default function Analyse() {
             type="button"
             disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 rounded-full border border-accent/60 bg-surface px-4 py-2.5 text-sm font-medium shadow-sm hover:border-accent-text hover:bg-accent/5 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-accent/60 bg-accent/10 px-4 py-2.5 text-sm font-medium text-accent-text shadow-sm hover:border-accent-text hover:bg-accent/15 disabled:opacity-50"
           >
             {uploadBusy ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -444,6 +448,16 @@ export default function Analyse() {
               <Upload size={16} aria-hidden="true" />
             )}
             {uploadBusy ? 'Reading file…' : 'Upload a file'}
+          </button>
+          <button
+            type="button"
+            disabled={stage === 'routing' || stage === 'running'}
+            onClick={() => loadSample('clean')}
+            className="flex items-center gap-2 rounded-full border border-amber-ink/50 bg-amber/15 px-4 py-2.5 text-sm font-medium text-amber-ink shadow-sm hover:border-amber-ink disabled:opacity-50"
+            title="Load a sample letter into the box"
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            Try a sample
           </button>
           {!showCloudChoice && (
             <span className="hidden text-xs text-muted md:block">
@@ -496,6 +510,61 @@ export default function Analyse() {
           {progressHint(runMode === 'only_on_device' ? 'ON_DEVICE' : 'IN_CLOUD', extracted !== null)}{' '}
           Watch the agents work in the rail on the right.
         </p>
+      )}
+
+      {/* The routing receipt / cloud consent — right below the
+          composer (29 Nov 2026, Hasnain's feedback): it is needed
+          the moment Analyse is clicked, so it must be visible
+          without scrolling. */}
+      {stage === 'consent' && decision && availability && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="mt-5 rounded-lg border border-line bg-surface p-5"
+          aria-live="polite"
+        >
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Routing receipt
+          </p>
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold">
+            <Cpu size={18} aria-hidden="true" />
+            Where should this run?
+          </h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex gap-2">
+              <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
+              <dd>{AVAILABILITY_LABEL[availability]}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="w-40 shrink-0 text-muted">Why</dt>
+              <dd className="text-ink-soft">{decision.reason}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 rounded-md border border-line bg-bg p-4">
+            <p className="font-medium">Send this letter to the cloud instead?</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              The cloud would receive the letter text for extraction, through Firebase AI Logic.
+              The result will be labelled Cloud. The choice is yours — declining sends it nowhere.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void runPipeline('only_in_cloud')}
+                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
+              >
+                Yes, use the cloud
+              </button>
+              <button
+                type="button"
+                onClick={() => setStage('declined')}
+                className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
+              >
+                No — keep it on this device
+              </button>
+            </div>
+          </div>
+        </motion.section>
       )}
 
       {/* The pipeline, always visible — a judge sees the agents
@@ -563,57 +632,6 @@ export default function Analyse() {
               : 'You declined the cloud, and on-device AI is not available on this browser — so the letter stayed on your device. Load a sample letter to see how OfferLens works, or paste the letter again on a Chrome desktop with on-device AI ready.'}
           </p>
         </div>
-      )}
-
-      {stage === 'consent' && decision && availability && (
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="mt-8 rounded-lg border border-line bg-surface p-5"
-          aria-live="polite"
-        >
-          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
-            Routing receipt
-          </p>
-          <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold">
-            <Cpu size={18} aria-hidden="true" />
-            Where should this run?
-          </h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex gap-2">
-              <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
-              <dd>{AVAILABILITY_LABEL[availability]}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="w-40 shrink-0 text-muted">Why</dt>
-              <dd className="text-ink-soft">{decision.reason}</dd>
-            </div>
-          </dl>
-          <div className="mt-4 rounded-md border border-line bg-bg p-4">
-            <p className="font-medium">Send this letter to the cloud instead?</p>
-            <p className="mt-1 text-sm text-ink-soft">
-              The cloud would receive the letter text for extraction, through Firebase AI Logic.
-              The result will be labelled Cloud. The choice is yours — declining sends it nowhere.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void runPipeline('only_in_cloud')}
-                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
-              >
-                Yes, use the cloud
-              </button>
-              <button
-                type="button"
-                onClick={() => setStage('declined')}
-                className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
-              >
-                No — keep it on this device
-              </button>
-            </div>
-          </div>
-        </motion.section>
       )}
 
       {/* Progressive results — the extracted sheet, on screen the

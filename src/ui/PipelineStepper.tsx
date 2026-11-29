@@ -91,7 +91,7 @@ export default function PipelineStepper() {
   return (
     <section
       aria-label="The analysis pipeline"
-      className="rounded-lg border border-line bg-surface p-4"
+      className="pipeline-wash rounded-lg border border-line bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -126,7 +126,7 @@ export default function PipelineStepper() {
         aria-label="Pipeline progress"
       >
         <div
-          className="h-full rounded-full bg-action transition-[width] duration-500 ease-in-out motion-reduce:transition-none"
+          className="h-full rounded-full bg-gradient-to-r from-action to-teal transition-[width] duration-500 ease-in-out motion-reduce:transition-none"
           style={{ width: `${(doneCount / stages.length) * 100}%` }}
         />
       </div>

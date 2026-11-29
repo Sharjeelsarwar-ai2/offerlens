@@ -158,6 +158,38 @@ body {
     );
 }
 
+/* Pipeline stepper — a lighter echo of the hero wash so the
+   section does not read as a plain card: a soft teal tint from
+   the top-left and one small amber hint at the bottom-right.
+   Same palette, quieter than the hero. */
+.pipeline-wash {
+  background-image:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--color-accent-bright) 12%, transparent) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      200px 120px at 98% 112%,
+      color-mix(in srgb, var(--color-amber) 14%, transparent),
+      transparent 70%
+    );
+}
+
+.dark .pipeline-wash {
+  background-image:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--color-accent-bright) 18%, transparent) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      200px 120px at 98% 112%,
+      color-mix(in srgb, var(--color-amber) 18%, transparent),
+      transparent 70%
+    );
+}
+
 /* Workspace background — a faint engineering dot grid over the
    paper: structured and quiet, never busy. The dots are the ink
    colour at 8%, so the same treatment reads in dark mode too.
