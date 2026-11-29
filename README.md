@@ -299,34 +299,69 @@ sequenceDiagram
 
 ## 5. Five-Stage Progressive Pipeline
 
-OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in seconds—automatically running **on-device via Gemini Nano 4** by default, or seamlessly falling back to **consent-gated Cloud AI** in Stages 2 & 3 when local Nano is unavailable.
+OfferLens turns a raw offer letter into a verified, risk-scored fact sheet in seconds—running **on-device via Gemini Nano 4** by default, or seamlessly routing Stages 2 & 3 through **consent-gated Cloud AI (`Firebase AI Logic`)** when local Nano is unavailable.
+
+<!-- 2026 5-Stage Visual Overview Strip -->
+<table>
+  <tr>
+    <td width="20%" valign="top" align="left">
+      <h4>1️⃣ Local Parse</h4>
+      <sub><b>Browser Sandbox</b><br/>Reads <code>.pdf</code>, <code>.docx</code>, <code>.txt</code> in memory & wraps text as <code>UNTRUSTED DOCUMENT</code>.</sub>
+    </td>
+    <td width="20%" valign="top" align="left">
+      <h4>2️⃣ Hybrid Extract</h4>
+      <sub><b>Nano 4 / Cloud</b><br/>Extracts 17 fields into strict JSON with verbatim quotes & conflict tracking.</sub>
+    </td>
+    <td width="20%" valign="top" align="left">
+      <h4>3️⃣ 2-Pass Verify</h4>
+      <sub><b>Code + AI Audit</b><br/>Code checks exact quotes first; model audits each field (<code>Verified</code> / <code>Corrected</code>).</sub>
+    </td>
+    <td width="20%" valign="top" align="left">
+      <h4>4️⃣ Risk & HR</h4>
+      <sub><b>Pure TypeScript</b><br/>Deterministic rules score only verified facts & write targeted HR questions.</sub>
+    </td>
+    <td width="20%" valign="top" align="left">
+      <h4>5️⃣ Live Stream UI</h4>
+      <sub><b>React 19 View</b><br/>Shows instant <code>"checking…"</code> sheet, then upgrades rows live as verification finishes.</sub>
+    </td>
+  </tr>
+</table>
 
 ```mermaid
 flowchart LR
-    S1["<b>1. Local Parse</b><br/>PDF • DOCX • TXT<br/><i>Browser Memory</i>"] --> S2["<b>2. Hybrid Extract</b><br/>Gemini Nano 4 (Local)<br/><i>or Cloud (w/ Consent)</i>"]
-    S2 --> S3["<b>3. 2-Pass Verify</b><br/>Code Quote-Check<br/><i>+ Hybrid Re-Anchor</i>"]
-    S3 --> S4["<b>4. Risk & HR Engine</b><br/>Deterministic Code<br/><i>Zero AI Guesswork</i>"]
-    S4 --> S5["<b>5. Progressive UI</b><br/>Instant 'Checking…'<br/><i>→ Verified Sheet</i>"]
+    S1["<b>1. Local Ingestion</b><br/>PDF • DOCX • TXT<br/><i>Sanitize + Chunk</i>"] --> S2["<b>2. Hybrid Extraction</b><br/>Gemini Nano 4 (Local)<br/><i>or Cloud (w/ Consent)</i>"]
+    S2 -. "Instant Stream" .-> UI1["⚡ <b>Live 'Checking…' Sheet</b><br/><i>+ ON_DEVICE / IN_CLOUD Badge</i>"]
+    S2 --> S3["<b>3. Two-Pass Verification</b><br/>Pass 1: Code Quote-Check<br/>Pass 2: Single-Field Audit"]
+    S3 --> S4["<b>4. Deterministic Engine</b><br/>Pure-Code Risk Rubric<br/><i>+ HR Question Generator</i>"]
+    S4 --> S5["✅ <b>5. Final Verified Report</b><br/>Row-Level Upgrades<br/><i>+ Export / RLS Save / Agents</i>"]
+    UI1 -. "Atomic Replace" .-> S5
 
     style S1 fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
     style S2 fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#ECFDF5
+    style UI1 fill:#1E293B,stroke:#94A3B8,stroke-width:1.5px,stroke-dasharray: 4 4,color:#E2E8F0
     style S3 fill:#1E1B4B,stroke:#818CF8,stroke-width:2px,color:#EEF2FF
-    style S4 fill:#1E293B,stroke:#34D399,stroke-width:2px,color:#F8FAFC
+    style S4 fill:#451A03,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
     style S5 fill:#090D16,stroke:#10B981,stroke-width:2px,color:#ECFDF5
 ```
 
-### Stage-by-Stage Execution Breakdown
+### Stage-by-Stage Engineering Breakdown
 
-| Stage & Module | Engine / Runtime | What Happens (Plain English) | Verifiable Guarantee |
+| Stage & Module | Engine / Runtime | What Happens Under the Hood | Verifiable Guarantee |
 | :--- | :--- | :--- | :--- |
-| **1️⃣ Local Ingestion**<br>`src/ai/upload` | **Browser Sandbox**<br>*(100% Client-Side)* | Paste text, load built-in clean/risky samples, or upload `.pdf`, `.docx`, or `.txt`. Files are parsed directly inside browser memory for review before any AI runs. | **Zero File Uploads:** Your raw document never touches a storage server. |
-| **2️⃣ Hybrid Extraction**<br>`src/ai/extraction` | **Gemini Nano 4 (Local)**<br>*or* **Firebase AI Logic (Cloud)** | Runs **on-device by default** (with paragraph-aware chunking for letters over ~12,000 chars); if Nano is unavailable and you approve, runs via **Firebase AI Logic**. Extracts all 17 structured fields. | **Conflict-Aware Merging:** Conflicting values across chunks are never silently merged—they surface as `Needs review` with all candidates preserved. |
-| **3️⃣ Two-Pass Verification**<br>`src/ai/evidence`<br>`src/agents/verify` | **Code Quote-Check**<br>+ **Hybrid Model Pass** | Every extracted fact is audited against your letter—first by exact substring code, then by a second model pass (local or consented cloud) that snaps paraphrased quotes to the exact sentence. | **4 Explicit Statuses:** Every field displays `Verified`, `Corrected`, `Unverified`, or `Needs review`—unconfirmed claims never reach the rubric. |
-| **4️⃣ Risk & HR Synthesis**<br>`src/core/` | **Deterministic TypeScript**<br>*(Pure Code Rules)* | Evaluates only `Verified` and `Corrected` facts against employment & internship risk rules (unpaid work, fees, bonds, asymmetric notice, missing certificates) and compiles HR questions. | **100% Deterministic:** Grouped into `Check first`, `Worth asking`, and `For your records`—no AI ever guesses risk. |
-| **5️⃣ Progressive Rendering**<br>`src/ui/` | **React 19 UI**<br>*(Non-Blocking Stream)* | Displays your extracted fact sheet the instant Stage 2 finishes in a live `"checking…"` state with its `On device` / `Cloud` badge, then smoothly updates each row as Stage 3 completes. | **Sub-Second Feedback:** You read facts immediately while verification finishes in real time. |
+| **1️⃣ Local Ingestion & Sanitization**<br>`src/ai/upload` | **Browser Sandbox**<br>*(100% Client-Side)* | Paste text, load built-in clean/risky samples, or upload `.pdf`, `.docx`, or `.txt`. Files are parsed in browser memory, normalized, chunked on paragraph breaks (~12,000-char safety limit), and sandboxed inside `UNTRUSTED DOCUMENT` markers. | **Zero File Uploads & Injection Shield:** Raw files never leave your device, and embedded text cannot override system rules. |
+| **2️⃣ Controlled Hybrid Extraction**<br>`src/ai/extraction` | **Gemini Nano 4 (`only_on_device`)**<br>*or* **Firebase AI Logic (`only_in_cloud`)** | Runs **on-device by default**; if Nano is unavailable and you click *Allow Cloud*, runs via **Firebase AI Logic**. Extracts all 17 fields into `{ value, evidence, status, candidates }` with schema validation (1 retry on malformed JSON). | **Conflict-Aware Merging:** Conflicting values across chunks are never silently merged—all candidates stay visible under `Needs review`. |
+| **3️⃣ Two-Pass Evidence Verification**<br>`src/ai/evidence`<br>`src/agents/verify` | **Pass 1: Pure Code**<br>+ **Pass 2: Hybrid Model** | **Pass 1 (Code):** Verifies every quote appears word-for-word in the letter and matches the claimed number/date.<br>**Pass 2 (Model):** Audits one field at a time (`Verified` or `Corrected`). Degrades gracefully to `Quote-checked only` if offline or cloud is declined. | **4 Explicit Statuses:** Every row displays `Verified`, `Corrected`, `Unverified`, or `Needs review`—hallucinations are blocked before scoring. |
+| **4️⃣ Deterministic Risk & HR Engine**<br>`src/core/` | **Deterministic TypeScript**<br>*(Zero AI Models)* | Evaluates **only `Verified` and `Corrected` facts** (`Unverified` / `Needs review` are treated as `Not stated` under *Check this*) against employment & internship rules, then generates tailored HR questions. | **100% Auditable Rules:** Grouped into `Check first`, `Worth asking`, and `For your records`—identical inputs always yield identical flags. |
+| **5️⃣ Progressive Streaming UI**<br>`src/ui/` | **React 19 UI**<br>*(Non-Blocking Render)* | Renders the extracted fact sheet the instant Stage 2 finishes in a live `"checking…"` state with its `ON_DEVICE` / `IN_CLOUD` receipt badge, atomically upgrading rows as Stage 3 completes and unlocking Markdown/PDF exports, RLS Save, and Agents. | **Sub-Second Feedback:** Users read extracted facts immediately while verification finishes in real time. |
 
----
+### Why This Pipeline Beats Standard AI Wrappers
 
+| Dimension | Typical AI Document Wrappers | OfferLens 5-Stage Progressive Pipeline |
+| :--- | :--- | :--- |
+| **Privacy & Data Boundary** | Forces full-document upload to third-party servers | **Local-first (`only_on_device`)**; cloud runs only via explicit per-run consent |
+| **Hallucination Control** | Summarizes freely; invented numbers look identical to real clauses | **Two-pass verbatim quote verification** locks every fact to an exact sentence receipt |
+| **Risk Assessment** | Asks an LLM to guess a subjective "risk score" | **Deterministic TypeScript rubric** scores only verified facts with zero AI guesswork |
+| **User Experience** | Blocks on a blank loading spinner until every step finishes | **Progressive rendering** displays live facts immediately (`"checking…"`) and upgrades in place |
 ## 6. Agentic Layer & Smart Model Routing
 
 ### Three Specialized Post-Extraction Agents (+ Offline No-Model Mode)
