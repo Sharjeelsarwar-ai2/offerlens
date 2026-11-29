@@ -63,6 +63,7 @@ const NANO_LABEL: Record<NanoAvailability, string> = {
 };
 
 const FOLD_KEY = 'offerlens-sidebar-folded';
+const RAIL_FOLD_KEY = 'offerlens-rail-folded';
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -122,23 +123,26 @@ function SidebarContent({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="flex items-center gap-2 px-4 pt-5">
-        <Link to="/" onClick={onNavigate} className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action text-white">
-            <ScanSearch size={18} aria-hidden="true" />
-          </span>
-          <span className="font-display truncate">OfferLens</span>
-        </Link>
-        {showClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close menu"
-            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
-          >
-            <X size={17} aria-hidden="true" />
-          </button>
-        )}
+      <div className="px-4 pt-5">
+        <div className="flex items-center gap-2">
+          <Link to="/" onClick={onNavigate} className="flex min-w-0 items-center gap-2 text-lg font-semibold tracking-tight">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-action text-white">
+              <ScanSearch size={18} aria-hidden="true" />
+            </span>
+            <span className="font-display truncate">OfferLens</span>
+          </Link>
+          {showClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close menu"
+              className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink-soft hover:text-ink"
+            >
+              <X size={17} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <p className="mt-1 pl-10 text-xs text-muted">AI-Powered HR Intelligence</p>
       </div>
 
       <div className="px-4 pt-4">
@@ -148,7 +152,7 @@ function SidebarContent({
           className="flex w-full items-center justify-center gap-2 rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover"
         >
           <Plus size={16} aria-hidden="true" />
-          New analysis
+          New Analysis
         </Link>
       </div>
 
@@ -161,7 +165,7 @@ function SidebarContent({
             onClick={onNavigate}
             className={({ isActive }) =>
               `mt-0.5 flex items-center gap-2.5 rounded-full px-3 py-2 text-sm ${
-                isActive ? 'bg-action font-medium text-white' : 'text-ink-soft hover:bg-line/60 hover:text-ink'
+                isActive ? 'bg-teal/15 font-medium text-accent-text' : 'text-ink-soft hover:bg-line/60 hover:text-ink'
               }`
             }
           >
@@ -361,6 +365,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
       return false;
     }
   });
+  const [railFolded, setRailFolded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(RAIL_FOLD_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   // The sidebar's recent list, refreshed whenever the signed-in user
   // changes. (A save on the Analyse page shows here after you
@@ -408,12 +419,25 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const setRailFoldedPersist = (next: boolean) => {
+    setRailFolded(next);
+    try {
+      localStorage.setItem(RAIL_FOLD_KEY, next ? '1' : '0');
+    } catch {
+      // Persistence is a nicety, not a requirement.
+    }
+  };
+
   const closeDrawer = () => setDrawerOpen(false);
 
   return (
     <div
       className={`min-h-screen bg-bg text-ink lg:grid lg:h-screen ${
-        isAuthRoute ? 'lg:grid-cols-[auto_minmax(0,1fr)]' : 'lg:grid-cols-[auto_minmax(0,1fr)_320px]'
+        isAuthRoute
+          ? 'lg:grid-cols-[auto_minmax(0,1fr)]'
+          : railFolded
+            ? 'lg:grid-cols-[auto_minmax(0,1fr)_64px]'
+            : 'lg:grid-cols-[auto_minmax(0,1fr)_360px]'
       } lg:overflow-hidden`}
     >
       {/* Left sidebar — desktop. ONE aside: its width animates
@@ -524,7 +548,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </p>
         </footer>
 
-        <div className="no-print z-10 border-t border-line bg-surface lg:sticky lg:bottom-0">
+        <div className="no-print border-t border-line bg-surface">
           <div className="mx-auto flex w-full max-w-4xl flex-nowrap items-center gap-x-2 overflow-hidden px-4 py-2 font-mono text-[11px] whitespace-nowrap text-muted sm:px-6 lg:px-8">
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
@@ -542,8 +566,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
           Auth pages hide it (step B): the sign-in form is the
           whole page. Stacks below the workspace on mobile. */}
       {!isAuthRoute && (
-        <aside className="no-print border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l lg:px-5">
-          <AgentRail />
+        <aside
+          className={`no-print rail-grain border-t border-line px-4 py-6 lg:h-screen lg:overflow-y-auto lg:border-t-0 lg:border-l ${
+            railFolded ? 'lg:px-2' : 'lg:px-4'
+          }`}
+        >
+          <AgentRail
+            railFolded={railFolded}
+            onFold={() => setRailFoldedPersist(true)}
+            onExpand={() => setRailFoldedPersist(false)}
+          />
         </aside>
       )}
     </div>

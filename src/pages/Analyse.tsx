@@ -440,7 +440,7 @@ export default function Analyse() {
             type="button"
             disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 rounded-full border border-accent/60 bg-accent/10 px-4 py-2.5 text-sm font-medium text-accent-text shadow-sm hover:border-accent-text hover:bg-accent/15 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-teal-dark bg-teal-dark px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:opacity-90 disabled:opacity-50"
           >
             {uploadBusy ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -453,7 +453,7 @@ export default function Analyse() {
             type="button"
             disabled={stage === 'routing' || stage === 'running'}
             onClick={() => loadSample('clean')}
-            className="flex items-center gap-2 rounded-full border border-amber-ink/50 bg-amber/15 px-4 py-2.5 text-sm font-medium text-amber-ink shadow-sm hover:border-amber-ink disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-teal/40 bg-teal/40 px-4 py-2.5 text-sm font-medium text-accent-text shadow-sm hover:bg-teal/50 disabled:opacity-50"
             title="Load a sample letter into the box"
           >
             <Sparkles size={16} aria-hidden="true" />

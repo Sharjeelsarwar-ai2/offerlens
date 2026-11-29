@@ -91,7 +91,7 @@ export default function PipelineStepper() {
   return (
     <section
       aria-label="The analysis pipeline"
-      className="pipeline-wash rounded-lg border border-line bg-surface p-4"
+      className="pipeline-wash rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
@@ -137,7 +137,7 @@ export default function PipelineStepper() {
           return (
             <li
               key={stage.id}
-              className="rounded-lg border border-line bg-bg p-3"
+              className="rounded-xl border border-line bg-bg p-3.5 shadow-sm"
               aria-current={stage.status === 'working' ? 'step' : undefined}
             >
               <div className="flex items-center gap-2">
