@@ -570,10 +570,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
           with a faint ring — not a full-height slab. */}
       {!isAuthRoute && (
         <aside
-          className={`no-print border-t border-line bg-ink-deep px-4 py-6 lg:overflow-y-auto lg:border-t-0 ${
+          className={`no-print border-t border-line bg-ink-deep px-4 py-6 lg:border-t-0 ${
             railFolded
-              ? 'lg:mx-2 lg:my-4 lg:h-[calc(100vh-2rem)] lg:rounded-full lg:border-l-0 lg:px-2 lg:shadow-xl lg:ring-1 lg:ring-white/10'
-              : 'lg:h-screen lg:border-l lg:px-4'
+              ? 'lg:mx-2 lg:my-2 lg:h-[calc(100vh-1rem)] lg:rounded-full lg:border-l-0 lg:px-2 lg:py-3 lg:overflow-y-hidden lg:shadow-xl lg:ring-1 lg:ring-white/10'
+              : 'lg:h-screen lg:border-l lg:px-4 lg:overflow-y-auto'
           }`}
         >
           <AgentRail

@@ -263,16 +263,19 @@ body {
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  textarea:focus-visible,
   select:focus-visible {
     /* accent-text, not accent: the deep teal ring would be
-       unreadable on a dark background. */
+       unreadable on a dark background. Textareas are excluded:
+       the three letter boxes (Analyse + Compare A/B) already show
+       focus through their card's focus-within border, and the
+       textarea's own 2px outline at a 2px offset sticks out past
+       the card's edge. */
     outline: 2px solid var(--color-accent-text);
     outline-offset: 2px;
   }
 }
 
-:focus-visible {
+:focus-visible:not(textarea) {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }

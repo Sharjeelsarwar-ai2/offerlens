@@ -1,12 +1,21 @@
-import { useRef, useState } from 'react';
-import { FileText, GitCompareArrows, Loader2, Upload } from 'lucide-react';
-import { decideRoute, probeNanoAvailability, type NanoAvailability } from '../ai/router';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { Cpu, FileText, GitCompareArrows, Loader2, Upload } from 'lucide-react';
+import { decideRoute, probeNanoAvailability, type NanoAvailability, type RouteDecision } from '../ai/router';
 import { ACCEPT, ACCEPT_LABEL, extractTextFromFile } from '../ai/upload';
 import { runAnalysis, type AnalysisResult } from '../ai/pipeline';
 import { AgentTrail, comparisonStep, type AgentEvent } from '../ai/activity';
 import AgentTrailPanel from '../ui/AgentTrail';
 import ComparisonReport from '../ui/ComparisonReport';
 import { compareOffers, explainRanking, type ComparisonResult } from '../agents/compare';
+
+const AVAILABILITY_LABEL: Record<NanoAvailability, string> = {
+  available: 'Available',
+  downloadable: 'Downloadable',
+  downloading: 'Downloading',
+  unavailable: 'Not available on this browser',
+  unknown: 'Could not be checked',
+};
 
 /**
  * Step 15 — Compare screen. Each side runs the full existing
@@ -20,6 +29,7 @@ export default function Compare() {
   const [offerA, setOfferA] = useState('');
   const [offerB, setOfferB] = useState('');
   const [stage, setStage] = useState<'input' | 'consent' | 'running' | 'results' | 'error' | 'declined'>('input');
+  const [decision, setDecision] = useState<RouteDecision | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [eventsA, setEventsA] = useState<AgentEvent[]>([]);
   const [eventsB, setEventsB] = useState<AgentEvent[]>([]);
@@ -41,6 +51,27 @@ export default function Compare() {
   // input cards, the button and the live trails hide on paper.
   const hideForPrint = stage === 'results' ? 'no-print' : '';
 
+  // Probe Nano availability on mount so the "Use cloud instead"
+  // choice can show before the run starts — the choice only makes
+  // sense when a local run is what would happen. Same cheap local
+  // call as Analyse; handleCompare re-probes on every press anyway.
+  useEffect(() => {
+    let cancelled = false;
+    void probeNanoAvailability().then((avail) => {
+      if (!cancelled) setAvailability(avail);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // The "Use cloud instead" choice: shown only when a run would be
+  // local-only (Nano available) and both letters are in. Same rule
+  // as Analyse's toolbar — the default stays local; the cloud is
+  // always an explicit choice, never silent.
+  const showCloudChoice =
+    availability === 'available' && !empty && stage !== 'running' && stage !== 'consent';
+
   /**
    * Upload for one side: the text is pulled out of the file on this
    * device and placed in that side's box for checking and editing —
@@ -60,6 +91,7 @@ export default function Compare() {
         [side]: `${extracted.fileName} — ${extracted.text.length.toLocaleString()} characters placed in the box above; edit it before comparing.`,
       }));
       setStage('input');
+      setDecision(null);
       setError(null);
       setResult(null);
     } catch (e) {
@@ -116,6 +148,7 @@ export default function Compare() {
         online: navigator.onLine,
         cloudConsented: false,
       });
+      setDecision(route);
       if (route.mode === 'only_on_device') {
         await runBoth('only_on_device');
       } else if (route.mode === 'only_in_cloud') {
@@ -128,6 +161,30 @@ export default function Compare() {
       }
     } catch {
       setError('Could not check on-device AI. Nothing was sent anywhere.');
+      setStage('error');
+    }
+  }
+
+  /**
+   * "Use cloud instead": both letters go to the cloud, but only
+   * through the existing ask-first consent panel — nothing is sent
+   * until the user confirms there. Per-run only; nothing is stored,
+   * and the default stays local. Same flow as Analyse.
+   */
+  function handleUseCloudInstead() {
+    if (empty || !availability) return;
+    const route = decideRoute({
+      availability,
+      letterLength: Math.max(offerA.length, offerB.length),
+      online: navigator.onLine,
+      cloudConsented: false,
+      cloudRequested: true,
+    });
+    setDecision(route);
+    if (route.mode === 'ask') {
+      setStage('consent');
+    } else {
+      setError(route.reason);
       setStage('error');
     }
   }
@@ -299,6 +356,18 @@ export default function Compare() {
           Each side runs the full pipeline — extraction, verification, rubric — then the ranking
           is computed in code.
         </p>
+        {showCloudChoice && (
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+            Run on this device (Nano available)
+            <button
+              type="button"
+              onClick={handleUseCloudInstead}
+              className="rounded-full border border-accent/50 px-2.5 py-1 text-xs font-medium text-accent-text hover:border-accent-text hover:bg-accent/5"
+            >
+              Use cloud instead
+            </button>
+          </p>
+        )}
       </div>
 
       {(stage === 'running' || stage === 'results') && (eventsA.length > 0 || eventsB.length > 0) && (
@@ -315,38 +384,65 @@ export default function Compare() {
         </div>
       )}
 
-      {stage === 'consent' && (
-        <div className="mt-6 rounded-lg border border-line bg-surface p-5">
-          <p className="font-medium">Send both letters to the cloud instead?</p>
-          <p className="mt-1 text-sm text-ink-soft">
-            On-device AI is {availability === 'unavailable' ? 'not available' : 'not ready'} on this
-            browser. The cloud would receive both letter texts for extraction, through Firebase AI
-            Logic. Declining sends them nowhere.
+      {stage === 'consent' && decision && availability && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="mt-6 rounded-lg border border-line bg-surface p-5"
+          aria-live="polite"
+        >
+          <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">
+            Routing receipt
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void runBoth('only_in_cloud')}
-              className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
-            >
-              Yes, use the cloud
-            </button>
-            <button
-              type="button"
-              onClick={() => setStage('declined')}
-              className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
-            >
-              No — keep them on this device
-            </button>
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold">
+            <Cpu size={18} aria-hidden="true" />
+            Where should this run?
+          </h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex gap-2">
+              <dt className="w-40 shrink-0 text-muted">On-device AI</dt>
+              <dd>{AVAILABILITY_LABEL[availability]}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="w-40 shrink-0 text-muted">Why</dt>
+              <dd className="text-ink-soft">{decision.reason}</dd>
+            </div>
+          </dl>
+          <div className="mt-4 rounded-md border border-line bg-bg p-4">
+            <p className="font-medium">Send both letters to the cloud instead?</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              The cloud would receive both letter texts for extraction, through Firebase AI Logic.
+              The results will be labelled Cloud. The choice is yours — declining sends them
+              nowhere.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void runBoth('only_in_cloud')}
+                className="rounded-full bg-action px-4 py-2.5 text-sm font-medium text-white hover:bg-action-hover motion-safe:active:scale-[0.98]"
+              >
+                Yes, use the cloud
+              </button>
+              <button
+                type="button"
+                onClick={() => setStage('declined')}
+                className="rounded-full border border-line bg-surface px-4 py-2.5 text-sm hover:border-accent-text"
+              >
+                No — keep them on this device
+              </button>
+            </div>
           </div>
-        </div>
+        </motion.section>
       )}
 
       {stage === 'declined' && (
         <div className="mt-6 rounded-lg border border-line bg-surface p-5">
           <p className="font-medium">Nothing was sent anywhere.</p>
           <p className="mt-1 text-sm text-ink-soft">
-            You declined the cloud, and on-device AI is not available on this browser.
+            {availability === 'available' || availability === 'downloadable' || availability === 'downloading'
+              ? 'You declined the cloud — both letters stayed on your device. Press Compare offers to run them on this device instead.'
+              : 'You declined the cloud, and on-device AI is not available on this browser — so both letters stayed on your device.'}
           </p>
         </div>
       )}
