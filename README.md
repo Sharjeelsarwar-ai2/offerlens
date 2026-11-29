@@ -101,17 +101,46 @@ Critical terms—actual pay, weekly hours, extendable probation, asymmetric noti
 
 ## 2. 60-Second Live Demo Guide (For Judges)
 
-Want to verify OfferLens's hybrid privacy and deterministic rigor live at **[offerlensai.vercel.app](https://offerlensai.vercel.app)**? Follow this 5-step sequence:
+OfferLens is built around **two equal, co-primary AI engines**—**Instant Cloud AI (`Firebase AI Logic`)** for blazing-fast execution on *any* device, and **On-Device AI (`Gemini Nano 4`)** for zero-network local privacy[cite: 5, 6]. Judges can test the full app at **[offerlensai.vercel.app](https://offerlensai.vercel.app)** in under 60 seconds on **any laptop or browser**:
 
-| Step | Action in App | What to Watch For |
-| :--- | :--- | :--- |
-| **1. Offline On-Device Proof** | Turn **Wi-Fi OFF** on a Gemini Nano–enabled desktop Chrome, load the built-in **Risky Sample Letter**, and click **Analyse**. | Full 17-field extraction, 2-pass verification, and deterministic risk flags complete **100% offline** with the **`On device`** receipt badge. |
-| **2. Receipts & Missing Clauses** | Inspect the rendered Fact Sheet and Flags panel. | Every found value shows its exact verbatim quote; omitted items (e.g., pay or completion certificate) explicitly show **`"Not stated"`** and trigger risk flags. |
-| **3. Side-by-Side Offer Compare** | Open **Compare**, paste the **Clean Sample** alongside the **Risky Sample**, and run comparison. | A normalized diff table aligns both offers and ranks the winner using **5 deterministic code rules** with traceable row-by-row reasons. |
-| **4. Anti-Hallucination Q&A** | Turn Wi-Fi ON, open **Ask About This Letter**, grant consent, and ask about something *not* in the letter (e.g., *"What is the annual bonus?"*). | The Q&A agent refuses to guess, replies *"That's not in the letter — it is one to ask HR"*, and automatically appends the question to your HR list. |
-| **5. Private RLS Dashboard** | Sign in via **Supabase Auth**, click **Save to My History**, and open **Dashboard**. | Your 6 risk analytics counters update live; signing in with a second account confirms complete **PostgreSQL RLS** isolation. |
+<table>
+  <tr>
+    <td width="50%" valign="top" align="left">
+      <h4>☁️ Instant Cloud Mode (Recommended for Fast Testing)</h4>
+      <sub><b>Works on any PC, Mac, or low-RAM laptop—no Nano setup required[cite: 22].</b> When local Nano isn't present, OfferLens prompts <b><code>Allow Cloud?</code></b> and runs <b>Firebase AI Logic</b> (<code>gemini-3.5-flash</code> & <code>flash-lite</code>) in seconds with an <b><code>IN_CLOUD</code></b> receipt[cite: 5, 8, 22].</sub>
+    </td>
+    <td width="50%" valign="top" align="left">
+      <h4>⚡ On-Device Mode (Gemini Nano 4 Local Proof)</h4>
+      <sub><b>Zero-network execution inside Chrome[cite: 3, 5].</b> On Gemini Nano–ready desktops, OfferLens runs locally via <code>only_on_device</code> (even with Wi-Fi turned off) and stamps every fact sheet with an <b><code>ON_DEVICE</code></b> receipt[cite: 6, 8].</sub>
+    </td>
+  </tr>
+</table>
 
----
+```mermaid
+flowchart LR
+    A["🖱️ Click Analyse"] --> B{"🔍 Local Nano Available?"}
+    B -- "No / Low-RAM Device" --> C["🛡️ Consent Gate: Allow Cloud?"]
+    C -- "Click Allow Cloud" --> D["☁️ Firebase AI Logic<br/>Fast Cloud Inference (IN_CLOUD)"]
+    B -- "Yes (Desktop Chrome)" --> E["⚡ Gemini Nano 4<br/>100% Local Inference (ON_DEVICE)"]
+
+    style A fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC
+    style B fill:#1E293B,stroke:#94A3B8,stroke-width:2px,color:#F8FAFC
+    style C fill:#312E81,stroke:#818CF8,stroke-width:2px,color:#EEF2FF
+    style D fill:#451A03,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
+    style E fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#ECFDF5
+```
+
+### Timed 60-Second Judge Walkthrough
+
+| Time | Demo Stage & Engine | What to Click in the App | What You See Live |
+| :--- | :--- | :--- | :--- |
+| **0:00 – 0:15** | **1. Fast Cloud Extraction**<br>`☁️ Allow Cloud → Firebase AI Logic` | Open **[offerlensai.vercel.app](https://offerlensai.vercel.app)** on *any* device, load the **Risky Sample Letter**, click **Analyse**, and approve **Allow Cloud**[cite: 7, 8, 22]. | Within seconds, **Firebase AI Logic** extracts all 17 fields, verifies verbatim quotes, scores risks via code, and stamps **`IN_CLOUD`**[cite: 8, 9, 10]. |
+| **0:15 – 0:30** | **2. Cloud Clause Deep-Dive**<br>`☁️ gemini-3.5-flash-lite` | Click **Explain Clause** on any High-risk flag (e.g., unpaid internship or missing certificate)[cite: 5, 11]. | Sends *only* the isolated clause (names/PII stripped) to **`gemini-3.5-flash-lite`** for a 3-sentence plain-English breakdown[cite: 11]. |
+| **0:30 – 0:45** | **3. On-Device Offline & Compare**<br>`⚡ Gemini Nano 4` + `⚖️ Code` | *(Optional on Nano desktops)* Turn **Wi-Fi OFF** and re-run **Analyse** for **`ON_DEVICE`** proof—then open **Compare** with **Clean vs. Risky** samples[cite: 3, 8, 16]. | Proves offline local parity, then aligns both offers side-by-side and ranks the winner via **5 deterministic code rules**[cite: 3, 16]. |
+| **0:45 – 0:60** | **4. Grounded Cloud Q&A & RLS**<br>`☁️ gemini-3.5-flash` + `🔒 Supabase` | Open **Ask About This Letter**, ask about an unlisted bonus, then sign in and click **Save to My History**[cite: 13, 17]. | **`gemini-3.5-flash`** refuses to hallucinate (*"That's not in the letter — ask HR"*), adds it to your HR list, and updates your **6 private RLS dashboard metrics**[cite: 14, 17]. |
+
+> [!TIP]
+> **Smart Hardware Adaptation:** OfferLens automatically checks `LanguageModel.availability()`[cite: 7, 8]. If a judge's PC has lower RAM/VRAM or doesn't have Gemini Nano downloaded, OfferLens smoothly guides them to the **Explicit Cloud Consent Prompt (`Allow Cloud`)**—ensuring zero dead-ends while guaranteeing no data ever leaves the browser without permission[cite: 8, 21, 22].
 
 ## 3. A-to-Z Product Walkthrough & All Features
 
