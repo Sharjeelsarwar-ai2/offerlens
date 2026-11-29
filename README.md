@@ -35,16 +35,16 @@
 <table>
   <tr>
     <td width="33%" valign="top" align="left">
-      <h4>🔒 100% Local Default</h4>
-      <sub>Runs <b>Gemini Nano 4</b> inside Chrome via <code>only_on_device</code>. Works with Wi-Fi off—your raw letter never leaves your laptop unless you explicitly opt in.</sub>
+      <h4>⚡ Hybrid AI: Local First + Consent Cloud</h4>
+      <sub>Runs <b>Gemini Nano 4</b> locally via <code>only_on_device</code> by default (works offline). Cloud AI (<b>Firebase AI Logic</b> — <code>gemini-3.5-flash</code> & <code>flash-lite</code>) runs <b>only</b> with explicit per-run consent for fallback, deep-dives, and Q&A.</sub>
     </td>
     <td width="33%" valign="top" align="left">
       <h4>📌 Verbatim Quote Proof</h4>
-      <sub>Every extracted fact is locked to an exact sentence from your letter and audited by a 2-pass verifier. Missing terms say <code>"Not stated"</code>—never guessed.</sub>
+      <sub>Every extracted fact is locked to an exact sentence from your letter and audited by a 2-pass verifier. Missing terms say <code>"Not stated"</code>—never guessed; conflicts show <code>Needs review</code>.</sub>
     </td>
     <td width="33%" valign="top" align="left">
       <h4>⚖️ Pure-Code Risk Engine</h4>
-      <sub><b>No AI scores risk.</b> A deterministic TypeScript rubric flags unpaid terms, fees, bonds, and missing certificates, then writes HR questions.</sub>
+      <sub><b>No AI scores risk.</b> A deterministic TypeScript rubric flags unpaid terms, fees, bonds, and missing certificates, then generates targeted HR questions.</sub>
     </td>
   </tr>
 </table>
