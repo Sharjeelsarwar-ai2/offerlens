@@ -46,13 +46,32 @@
 
 ---
 
-## 1. The Problem & Core Invariants
+## 1. The Problem & Core Guarantees
 
 > *"Offer and internship letters are written to be signed, not understood."*
 
-Compensation structures, working hours, extendable probation periods, asymmetric notice clauses, financial training bonds, and certificate-withholding conditions are routinely buried inside dense legal prose. Most candidates sign first and discover the catch later.
+Important details—like actual take-home pay, working hours, extendable probation, one-sided notice periods, training bonds, and certificate rules—are often hidden inside dense legal paragraphs. Most candidates sign first and discover the catch later.
 
-**OfferLens** ([offerlensai.vercel.app](https://offerlensai.vercel.app)) decodes offer and internship letters into an **evidence-anchored fact sheet**, flags risky clauses using **pure deterministic code (zero LLM risk scoring)**, and generates concrete **questions to ask HR** before signing—while keeping your document **100% on your local device by default**.
+### How OfferLens Changes That
+
+| Without OfferLens | With OfferLens ([offerlensai.vercel.app](https://offerlensai.vercel.app)) |
+| :--- | :--- |
+| 📄 Dense legal paragraphs hide pay, hours, and exit rules | 📋 **Plain-English Fact Sheet** with exact quoted sentences from your letter |
+| ⚠️ Hidden traps like unpaid extensions, bonds, or held certificates | 🚩 **Instant Risk Flags** checked by strict code rules (never AI guesswork) |
+| ❓ Unsure what to clarify or negotiate before signing | 💬 **Ready-to-Send HR Questions** generated for every flag and missing detail |
+| ☁️ Uploading sensitive personal letters to external servers | 🔒 **100% On-Device First** via Gemini Nano 4—your letter stays on your machine |
+
+### Our 4 Core Guarantees
+
+| Guarantee | What It Means for You |
+| :--- | :--- |
+| **🔒 1. Private by Default (On-Device First)** | When **Gemini Nano 4** is available in Chrome, your entire letter is analyzed locally on your device. **Nothing is uploaded anywhere.** |
+| **✋ 2. Cloud Runs Only With Your Permission** | If Gemini Nano is unavailable, OfferLens stops and asks you first. Cloud AI runs **only** if you explicitly approve it for that run. |
+| **📌 3. Every Fact Has an Exact Receipt** | Every extracted detail includes the exact sentence from your letter. If something is missing, OfferLens marks it `"Not stated"`—it never guesses. |
+| **⚖️ 4. Strict Code Rules Score Risk (Not AI)** | No AI model decides how risky a clause is. A transparent TypeScript rules engine (`src/core/`) checks the facts and flags risks consistently every time. |
+
+> [!IMPORTANT]
+> **Your Raw Letter Is Never Saved:** OfferLens never stores your original offer letter in any database. Use the app instantly in **Guest Mode**, or sign in with **Supabase Auth** to save only your structured fact sheets and HR questions in a private dashboard protected by **Row-Level Security (RLS)**.
 
 ### Architectural Invariants
 
