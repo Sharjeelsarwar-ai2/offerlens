@@ -1,17 +1,22 @@
 <div align="center">
 
-<!-- 2026 Animated Hero Banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:090D16,45:064E3B,100:10B981&height=220&section=header&text=OfferLens&fontSize=68&fontColor=FFFFFF&animation=fadeIn&fontAlignY=37&desc=Zero-Trust%20Hybrid%20AI%20Offer%20%26%20Internship%20Letter%20Decoder&descAlignY=62&descSize=18" width="100%" alt="OfferLens Hero Banner" />
+<br />
+
+# 🔍 OfferLens
+
+### Zero-Trust Hybrid AI Offer & Internship Letter Decoder
 
 <!-- Dynamic Typing Tagline -->
 <a href="https://offerlensai.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=17&duration=3000&pause=900&color=10B981&center=true&vCenter=true&width=820&lines=Evidence-Backed+Fact+Sheets+%E2%80%94+Never+Hallucinated+Summaries.;On-Device+First+With+Gemini+Nano+4+%E2%80%94+Zero+Data+Egress+by+Default.;Two-Pass+Verbatim+Quote+Verification+%2B+Deterministic+Risk+Rubric.;Consent-Gated+Firebase+AI+Logic+%2B+App+Check+Fraud+Defense." alt="OfferLens Capabilities" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=17&duration=3000&pause=900&color=10B981&center=true&vCenter=true&width=820&lines=Evidence-Backed+Fact+Sheets+%E2%80%94+Never+Hallucinated+Summaries.;On-Device+First+With+Gemini+Nano+4+%E2%80%94+Zero+Data+Egress+by+Default.;Two-Pass+Verbatim+Quote+Verification+%2B+Deterministic+Risk+Rubric.;Instant+Guest+Mode+or+Private+Dashboard+via+Supabase+RLS." alt="OfferLens Capabilities" />
 </a>
 
-<br />
+<p align="center">
+  <strong>🌐 Live Production App:</strong> <a href="https://offerlensai.vercel.app"><strong>https://offerlensai.vercel.app</strong></a>
+</p>
 
 <!-- Primary Action & Track Badges -->
-[![Live Production](https://img.shields.io/badge/LIVE_DEPLOYMENT-offerlensai.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://offerlensai.vercel.app)
+[![Launch App](https://img.shields.io/badge/LAUNCH_LIVE_APP-offerlensai.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://offerlensai.vercel.app)
 [![Hackathon](https://img.shields.io/badge/%23BuildHybridAI_2026-Web_Track-0F172A?style=for-the-badge&logo=googlechrome&logoColor=10B981)](https://offerlensai.vercel.app)
 [![Local Inference](https://img.shields.io/badge/On--Device-Gemini_Nano_4-2563EB?style=for-the-badge&logo=googlegemini&logoColor=white)](#2-hybrid-ai--zero-trust-architecture)
 [![Cloud Inference](https://img.shields.io/badge/Cloud_Fallback-Firebase_AI_Logic-F59E0B?style=for-the-badge&logo=firebase&logoColor=white)](#2-hybrid-ai--zero-trust-architecture)
@@ -21,7 +26,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript_Strict-0F172A?style=flat-square&logo=typescript&logoColor=3178C6)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS_v4-0F172A?style=flat-square&logo=tailwindcss&logoColor=38BDF8)
 ![Vite](https://img.shields.io/badge/Vite-0F172A?style=flat-square&logo=vite&logoColor=646CFF)
-![Supabase RLS](https://img.shields.io/badge/Supabase_Postgres_%2B_RLS-0F172A?style=flat-square&logo=supabase&logoColor=3ECF8E)
+![Supabase Auth + RLS](https://img.shields.io/badge/Supabase_Auth_%2B_RLS-0F172A?style=flat-square&logo=supabase&logoColor=3ECF8E)
 ![App Check](https://img.shields.io/badge/reCAPTCHA_Enterprise-App_Check-0F172A?style=flat-square&logo=googlecloud&logoColor=4285F4)
 
 <br />
@@ -30,7 +35,7 @@
   <a href="#1-the-problem--core-invariants">Problem & Invariants</a> •
   <a href="#2-hybrid-ai--zero-trust-architecture">Architecture</a> •
   <a href="#3-five-stage-progressive-pipeline">5-Stage Pipeline</a> •
-  <a href="#4-capabilities--deterministic-guarantees">Capabilities</a> •
+  <a href="#4-dual-access-modes--capabilities">Capabilities</a> •
   <a href="#5-tech-stack--repository-topology">Tech Stack</a> •
   <a href="#6-quick-start--local-verification">Quick Start</a> •
   <a href="#7-threat-model--security-posture">Security</a> •
@@ -47,7 +52,7 @@
 
 Compensation structures, working hours, extendable probation periods, asymmetric notice clauses, financial training bonds, and certificate-withholding conditions are routinely buried inside dense legal prose. Most candidates sign first and discover the catch later.
 
-**OfferLens** decodes offer and internship letters into an **evidence-anchored fact sheet**, flags risky clauses using **pure deterministic code (zero LLM risk scoring)**, and generates concrete **questions to ask HR** before signing—while keeping your document **100% on your local device by default**.
+**OfferLens** ([offerlensai.vercel.app](https://offerlensai.vercel.app)) decodes offer and internship letters into an **evidence-anchored fact sheet**, flags risky clauses using **pure deterministic code (zero LLM risk scoring)**, and generates concrete **questions to ask HR** before signing—while keeping your document **100% on your local device by default**.
 
 ### Architectural Invariants
 
@@ -61,7 +66,7 @@ OfferLens is engineered around four strict non-negotiable guarantees:
 | **4. Deterministic Risk Scoring** | **No LLM scores risk.** All risk flags and severity tiers are computed by a deterministic TypeScript rules rubric (`src/core/`). |
 
 > [!IMPORTANT]
-> **Zero Raw-Letter Persistence:** OfferLens **never** persists raw offer letter text to any database—neither on-device nor in the cloud. Authenticated users store only structured fact sheets, deterministic risk flags, and generated HR questions under PostgreSQL Row-Level Security (RLS).
+> **Zero Raw-Letter Persistence:** OfferLens **never** persists raw offer letter text to any database—neither on-device nor in the cloud. Users can analyze letters instantly without signing in, or log in via **Supabase Auth** to save structured fact sheets, risk flags, and Q&A history in a private workspace enforced by **PostgreSQL Row-Level Security (RLS)**.
 
 ---
 
@@ -104,14 +109,14 @@ flowchart TB
         VERIFY --> RUBRIC --> AGENTS --> UI
     end
 
-    subgraph Storage ["🗄️ Supabase PostgreSQL (Tenant Isolated)"]
-        DB[("🔒 RLS + Owner Filter<br/>analyses & qa_messages<br/>(No Raw Letter Stored)")]
+    subgraph Storage ["🗄️ Supabase Auth & PostgreSQL (Multi-Tenant Isolation)"]
+        DB[("🔒 Supabase Auth + RLS + Owner Filter<br/>Personal Dashboard, History & Q&A<br/>(Zero Raw Letter Text Stored)")]
     end
 
     CONSENT -- "Agreed (This Run)" --> APPCHECK
     NANO --> VERIFY
     FLASH --> VERIFY
-    UI -. "Optional Save (Signed-In)" .-> DB
+    UI -. "Optional Save (Authenticated Users)" .-> DB
 
     style Client fill:#0B1120,stroke:#10B981,stroke-width:2px,color:#F8FAFC
     style Cloud fill:#1E1B18,stroke:#F59E0B,stroke-width:2px,color:#FEF3C7
@@ -129,8 +134,9 @@ sequenceDiagram
     participant Nano as Gemini Nano 4 (Local)
     participant Firebase as Firebase AI Logic + App Check
     participant Core as Deterministic Rubric & Verifier
-    participant Supabase as Supabase Postgres (RLS)
+    participant Supabase as Supabase Auth + Postgres (RLS)
 
+    User->>Browser: Continue as Guest OR Sign In (Supabase Auth)
     User->>Browser: Paste text or upload PDF / DOCX / TXT
     Browser->>Browser: Extract text locally in browser memory
     Browser->>Nano: Check on-device availability
@@ -156,9 +162,9 @@ sequenceDiagram
     Core-->>Browser: Verified fact sheet + flags + questions
     Browser-->>User: Replace with final verified report
 
-    opt User Chooses to Save Analysis
-        Browser->>Supabase: Persist facts, flags & questions (Raw letter excluded)
-        Supabase-->>Browser: Stored under RLS owner policy
+    opt Authenticated User Saves to Dashboard
+        Browser->>Supabase: Persist facts, flags & Q&A (Raw letter excluded)
+        Supabase-->>Browser: Isolated under user_id RLS policy
     end
 ```
 
@@ -179,9 +185,18 @@ sequenceDiagram
 
 ---
 
-## 4. Capabilities & Deterministic Guarantees
+## 4. Dual Access Modes & Capabilities
 
-### Product Capabilities
+### Zero-Friction Guest Mode vs. Private Authenticated Dashboard
+
+OfferLens supports both immediate anonymous analysis and private multi-session tracking via **Supabase Auth & PostgreSQL**:
+
+| Access Mode | How It Works | Data & Privacy Guarantee |
+| :--- | :--- | :--- |
+| **👤 Guest Mode**<br>*(Continue Without Login)* | Open [offerlensai.vercel.app](https://offerlensai.vercel.app) and analyze, compare, or export offers immediately with **zero account creation required**. | Ephemeral browser session only—nothing is saved to any database. |
+| **🔐 Signed-In Workspace**<br>*(Login / Sign Up via Supabase Auth)* | Unlocks a personal **Dashboard** and **History** to save fact sheets, revisit past analyses, and store grounded Q&A threads across sessions. | Strict tenant isolation via **PostgreSQL Row-Level Security (RLS)** + owner filtering—no user can ever view or access another user's records. |
+
+### Core Capabilities
 
 | Capability | Engineering Implementation |
 | :--- | :--- |
@@ -190,7 +205,7 @@ sequenceDiagram
 | **❓ Targeted HR Questions** | Converts every risk flag and `"Not stated"` omission into an actionable, professional question ready to send to HR prior to signing. |
 | **⚖️ Side-by-Side Offer Comparison** | Evaluates two offer letters head-to-head across every normalized dimension with an objective ranking and decision verdict. |
 | **🤖 Grounded Q&A & Deep-Dive Agents** | Interactive Q&A agent (`gemini-3.5-flash`) answers follow-ups grounded strictly in the letter text; Deep-Dive agent (`gemini-3.5-flash-lite`) translates dense clauses into plain English. |
-| **🗂️ Dashboard, History & Exports** | Signed-in users can save analyses, review offer history, copy clean Markdown reports, or print/export formatted PDFs. |
+| **📤 Universal Exports** | Copy structured Markdown reports, or print/save formatted PDF reports directly from the browser in both Guest and Signed-In modes. |
 
 ### Execution Mode & Model Routing Matrix
 
@@ -215,10 +230,10 @@ sequenceDiagram
 | **Frontend Runtime** | React 19, Vite, TypeScript, Tailwind CSS v4 | Progressive UI rendering, client-side PDF/DOCX/TXT parsing, responsive report views |
 | **On-Device AI** | Gemini Nano 4 *(Firebase AI Logic)* | Local zero-network extraction and verification |
 | **Cloud AI** | `gemini-3.5-flash` & `gemini-3.5-flash-lite` | Consent-gated fallback extraction, grounded Q&A, and clause deep-dives |
-| **Auth & Persistence** | Supabase Auth + PostgreSQL (RLS) | User sessions, saved analyses, and Q&A history isolated by Row-Level Security |
+| **Auth & Persistence** | Supabase Auth + PostgreSQL (RLS) | Optional login/signup, personal dashboard, saved analyses, and Q&A history isolated per user |
 | **Abuse Protection** | Firebase App Check + reCAPTCHA Enterprise | Token-attested model requests (`Fraud Defense`) minted at startup with auto-refresh |
 | **Testing & Harness** | `jiti` + `gate-runner.html` | Fast TypeScript unit tests and browser-level Gemini Nano verification harness |
-| **Hosting & Edge** | Vercel | Continuous deployment and global edge delivery |
+| **Hosting & Edge** | Vercel ([offerlensai.vercel.app](https://offerlensai.vercel.app)) | Continuous deployment and global edge delivery |
 
 ### Repository Structure
 
@@ -231,8 +246,8 @@ offerlens/
 │   ├── core/          # Deterministic risk rubric & HR question generator
 │   ├── ui/            # App shell, progressive report views, agent rail, design system
 │   ├── pages/         # Analyse, Compare, Dashboard, History, Login
-│   ├── auth/          # Authentication state & session lifecycle
-│   └── db/            # Supabase client, analyses repository, Q&A message store
+│   ├── auth/          # Supabase Auth session & guest/user state lifecycle
+│   └── db/            # Supabase client, RLS-scoped analyses repository, Q&A message store
 ├── test/              # Deterministic unit tests (jiti) & live verification scripts
 └── gate-runner.html   # Standalone browser harness for on-device Gemini Nano testing
 ```
@@ -264,7 +279,7 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
 > [!CAUTION]
-> **Security Hygiene:** Never commit `.env` to version control and never place the Supabase `service_role` secret key in the frontend or repository. Only `VITE_SUPABASE_ANON_KEY` belongs in the client bundle; data isolation is enforced at the database layer via PostgreSQL Row-Level Security.
+> **Security Hygiene:** Never commit `.env` to version control and never place the Supabase `service_role` secret key in the frontend or repository. Only `VITE_SUPABASE_ANON_KEY` belongs in the client bundle; cross-user data isolation is enforced at the database layer via PostgreSQL Row-Level Security (RLS).
 
 ### 3. Run Development Server & Production Build
 
@@ -289,7 +304,7 @@ npm run build    # Run strict TypeScript check (tsc) + production bundle (vite)
 | :--- | :--- | :--- |
 | **Document Confidentiality** | Unauthorized upload of sensitive employment contracts | On-device Gemini Nano 4 runs locally by default; cloud execution blocks until explicit per-run user consent |
 | **Database Breach Exposure** | Leakage of raw offer letter text from cloud storage | Raw letter text is **never stored**—only structured facts, risk flags, and HR questions are persisted |
-| **Cross-Tenant Data Access** | Horizontal privilege escalation between users | PostgreSQL **Row-Level Security (RLS)** paired with explicit `owner` filters on every read and delete query |
+| **Cross-Tenant Data Access** | One user viewing another user's dashboard or history | **Supabase Auth** + PostgreSQL **Row-Level Security (RLS)** paired with explicit owner filters on every read and delete query |
 | **API Quota & Bot Abuse** | Automated scraping or unauthorized cloud inference calls | **Firebase App Check** (reCAPTCHA Enterprise Fraud Defense) mints attestation tokens at startup and refreshes on failure |
 | **Client Secret Exposure** | Extraction of privileged backend credentials from bundle | Zero secret keys in client code; all cloud AI traffic routes through App Check–protected Firebase AI Logic |
 
@@ -302,6 +317,8 @@ Engineered for **#BuildHybridAI 2026 (Web Track)** — featuring **On-Device Gem
 - **Muhammad Sharjeel Sarwar**
 - **Hasnain Ahmad**
 
+---
+
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:10B981,55:064E3B,100:090D16&height=115&section=footer" width="100%" alt="OfferLens Footer" />
+  <sub>Built with privacy-first local AI • <a href="https://offerlensai.vercel.app">offerlensai.vercel.app</a></sub>
 </div>
