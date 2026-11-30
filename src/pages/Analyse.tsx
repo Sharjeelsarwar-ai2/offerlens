@@ -120,13 +120,20 @@ export default function Analyse() {
   // composer, the stepper and Try one hide on paper.
   const hideForPrint = stage === 'results' || extracted !== null ? 'no-print' : '';
 
-  // The "Use cloud instead" choice: shown only when a run would be
-  // local-only (Nano available) and there is a letter to run. It
-  // replaces the upload-format label in the toolbar so the row
-  // stays on one line at desktop width (otherwise the toolbar wraps
-  // and Try one drops ~50px below the 1440x900 budget).
+  // The "Use cloud instead" choice: shown whenever a run would go
+  // on-device (Nano available, downloadable, or downloading) and
+  // there is a letter to run. 'downloadable'/'downloading' count too —
+  // the run would still go local (starting a model download), so the
+  // user needs the cloud choice there just as much as when Nano is
+  // ready. Without this, a browser whose model is still downloading
+  // shows no choice and no consent panel at all. It replaces the
+  // upload-format label in the toolbar so the row stays on one line
+  // at desktop width (otherwise the toolbar wraps and Try one drops
+  // ~50px below the 1440x900 budget).
   const showCloudChoice =
-    availability === 'available' &&
+    (availability === 'available' ||
+      availability === 'downloadable' ||
+      availability === 'downloading') &&
     !empty &&
     stage !== 'running' &&
     stage !== 'routing' &&
@@ -464,9 +471,9 @@ export default function Analyse() {
               {ACCEPT_LABEL} — text is pulled out on this device.
             </span>
           )}
-          {showCloudChoice && (
+          {showCloudChoice && availability && (
             <span className="flex items-center gap-1.5 text-xs text-muted">
-              Run on this device (Nano available)
+              Run on this device (Nano {AVAILABILITY_LABEL[availability].toLowerCase()})
               <button
                 type="button"
                 onClick={handleUseCloudInstead}

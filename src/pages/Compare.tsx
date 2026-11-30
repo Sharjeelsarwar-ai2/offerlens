@@ -65,12 +65,22 @@ export default function Compare() {
     };
   }, []);
 
-  // The "Use cloud instead" choice: shown only when a run would be
-  // local-only (Nano available) and both letters are in. Same rule
-  // as Analyse's toolbar — the default stays local; the cloud is
-  // always an explicit choice, never silent.
+  // The "Use cloud instead" choice: shown whenever a run would go
+  // on-device (Nano available, downloadable, or downloading) and both
+  // letters are in. 'downloadable'/'downloading' count too — the run
+  // would still go local (starting a model download), so the user
+  // needs the cloud choice there just as much as when Nano is ready.
+  // Without this, a browser whose model is still downloading shows
+  // no choice and no consent panel at all. Same rule as Analyse's
+  // toolbar — the default stays local; the cloud is always an
+  // explicit choice, never silent.
   const showCloudChoice =
-    availability === 'available' && !empty && stage !== 'running' && stage !== 'consent';
+    (availability === 'available' ||
+      availability === 'downloadable' ||
+      availability === 'downloading') &&
+    !empty &&
+    stage !== 'running' &&
+    stage !== 'consent';
 
   /**
    * Upload for one side: the text is pulled out of the file on this
@@ -356,9 +366,9 @@ export default function Compare() {
           Each side runs the full pipeline — extraction, verification, rubric — then the ranking
           is computed in code.
         </p>
-        {showCloudChoice && (
+        {showCloudChoice && availability && (
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-            Run on this device (Nano available)
+            Run on this device (Nano {AVAILABILITY_LABEL[availability].toLowerCase()})
             <button
               type="button"
               onClick={handleUseCloudInstead}
